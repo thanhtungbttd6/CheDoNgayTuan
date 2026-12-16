@@ -30,3 +30,12 @@ jobs:
         with:
           name: anh-giao-dien
           path: ${{ runner.temp }}/anh-giao-dien
+      - name: In ảnh giao diện ra log (dạng base64, để xem lại khi không tải được artifact)
+        shell: pwsh
+        run: |
+          Get-ChildItem "${{ runner.temp }}/anh-giao-dien" -Filter *.png | ForEach-Object {
+            Write-Output "===ANH-BAT-DAU $($_.Name)==="
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+            Write-Output "===ANH-KET-THUC==="
+          }
