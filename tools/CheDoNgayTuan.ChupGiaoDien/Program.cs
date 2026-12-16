@@ -24,11 +24,16 @@ public static class Program
     {
         var thuMucAnh = Path.GetFullPath(args.Length > 0 ? args[0] : "anh-giao-dien");
         Directory.CreateDirectory(thuMucAnh);
+        // Chốt an toàn: không bao giờ treo CI quá 2 phút.
+        new Thread(() => { Thread.Sleep(120_000); Console.Error.WriteLine("Quá thời gian chụp ảnh"); Environment.Exit(2); }) { IsBackground = true }.Start();
         try
         {
+            Console.WriteLine("Khởi tạo ứng dụng...");
             var app = new App.App();
             app.InitializeComponent();
-            var phien = Cho(DungDuLieuMauAsync());
+            Console.WriteLine("Dựng dữ liệu mẫu...");
+            var phien = Task.Run(DungDuLieuMauAsync).GetAwaiter().GetResult();
+            Console.WriteLine("Chụp màn hình đăng nhập...");
 
             Chup(new DangNhapWindow(phien), Path.Combine(thuMucAnh, "01-dang-nhap.png"), 860, 520);
 
@@ -37,6 +42,7 @@ public static class Program
             string[] ten = ["02-tong-quan", "03-quan-nhan", "04-che-do", "05-giao-viec", "06-dong-bo"];
             for (var i = 0; i < ten.Length; i++)
             {
+                Console.WriteLine($"Chụp {ten[i]}...");
                 ds.SelectedIndex = i;
                 ChoGiaoDien(1500);
                 Chup(main, Path.Combine(thuMucAnh, ten[i] + ".png"), 1440, 900);
@@ -92,12 +98,6 @@ public static class Program
             Dispatcher.PushFrame(frame);
             Thread.Sleep(20);
         }
-    }
-
-    private static T Cho<T>(Task<T> t)
-    {
-        while (!t.IsCompleted) ChoGiaoDien(50);
-        return t.GetAwaiter().GetResult();
     }
 
     private static async Task<PhienLamViec> DungDuLieuMauAsync()
