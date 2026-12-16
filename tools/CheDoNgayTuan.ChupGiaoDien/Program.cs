@@ -26,78 +26,71 @@ public static class Program
         Directory.CreateDirectory(thuMucAnh);
         // Chốt an toàn: không bao giờ treo CI quá 2 phút.
         new Thread(() => { Thread.Sleep(120_000); Console.Error.WriteLine("Quá thời gian chụp ảnh"); Environment.Exit(2); }) { IsBackground = true }.Start();
-        try
-        {
-            Console.WriteLine("Khởi tạo ứng dụng...");
-            var app = new App.App();
-            app.InitializeComponent();
-            Console.WriteLine("Dựng dữ liệu mẫu...");
-            var phien = Task.Run(DungDuLieuMauAsync).GetAwaiter().GetResult();
-            Console.WriteLine("Chụp màn hình đăng nhập...");
 
-            Chup(new DangNhapWindow(phien), Path.Combine(thuMucAnh, "01-dang-nhap.png"), 860, 520);
+        Console.WriteLine("Khởi tạo tài nguyên giao diện...");
+        var app = new App.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.InitializeComponent(); // chỉ nạp tài nguyên (theme), không gọi Run() nên không chạy luồng khởi động thật
 
-            var main = new MainWindow(phien, new DichVuDongBoNen(phien));
-            var ds = (ListBox)main.FindName("DsChucNang");
-            string[] ten = ["02-tong-quan", "03-quan-nhan", "04-che-do", "05-giao-viec", "06-dong-bo"];
-            for (var i = 0; i < ten.Length; i++)
-            {
-                Console.WriteLine($"Chụp {ten[i]}...");
-                ds.SelectedIndex = i;
-                ChoGiaoDien(1500);
-                Chup(main, Path.Combine(thuMucAnh, ten[i] + ".png"), 1440, 900);
-            }
-            Console.WriteLine($"Đã chụp vào {thuMucAnh}");
-            return 0;
-        }
-        catch (Exception ex)
+        var maThoat = 0;
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        dispatcher.BeginInvoke(async () =>
         {
-            Console.Error.WriteLine(ex);
-            return 1;
-        }
+            try { await ChupTatCaAsync(thuMucAnh); }
+            catch (Exception ex) { Console.Error.WriteLine(ex); maThoat = 1; }
+            finally { dispatcher.InvokeShutdown(); }
+        });
+        Dispatcher.Run();
+        return maThoat;
     }
 
-    private static void Chup(Window w, string file, int rong, int cao)
+    private static async Task ChupTatCaAsync(string thuMucAnh)
+    {
+        Console.WriteLine("Dựng dữ liệu mẫu...");
+        var phien = await Task.Run(DungDuLieuMauAsync);
+
+        Console.WriteLine("Chụp màn hình đăng nhập...");
+        var dangNhap = new DangNhapWindow(phien) { Left = 0, Top = 0, ShowInTaskbar = false };
+        dangNhap.Show();
+        await Task.Delay(800);
+        Chup(dangNhap, Path.Combine(thuMucAnh, "01-dang-nhap.png"));
+        dangNhap.Close();
+
+        var main = new MainWindow(phien, new DichVuDongBoNen(phien))
+        {
+            Left = 0, Top = 0, Width = 1440, Height = 900, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false,
+        };
+        main.Show();
+        var ds = (ListBox)main.FindName("DsChucNang");
+        string[] ten = ["02-tong-quan", "03-quan-nhan", "04-che-do", "05-giao-viec", "06-dong-bo"];
+        for (var i = 0; i < ten.Length; i++)
+        {
+            Console.WriteLine($"Chụp {ten[i]}...");
+            ds.SelectedIndex = i;
+            await Task.Delay(1500);
+            Chup(main, Path.Combine(thuMucAnh, ten[i] + ".png"));
+        }
+        main.Close();
+        Console.WriteLine($"Đã chụp vào {thuMucAnh}");
+    }
+
+    private static void Chup(Window w, string file)
     {
         var goc = (FrameworkElement)w.Content;
-        var nen = new Border { Background = w.Background, Child = null };
-        w.Content = null;
-        nen.Child = goc;
-        TextElementHelper(nen, w);
-        nen.Measure(new Size(rong, cao));
-        nen.Arrange(new Rect(0, 0, rong, cao));
-        nen.UpdateLayout();
-        ChoGiaoDien(800);
-        nen.UpdateLayout();
-
+        goc.UpdateLayout();
+        var rong = (int)Math.Ceiling(goc.ActualWidth);
+        var cao = (int)Math.Ceiling(goc.ActualHeight);
         var bmp = new RenderTargetBitmap(rong, cao, 96, 96, PixelFormats.Pbgra32);
+        var nen = new DrawingVisual();
+        using (var dc = nen.RenderOpen())
+        {
+            dc.DrawRectangle(w.Background, null, new Rect(0, 0, rong, cao));
+            dc.DrawRectangle(new VisualBrush(goc), null, new Rect(0, 0, rong, cao));
+        }
         bmp.Render(nen);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
-        using (var fs = File.Create(file)) enc.Save(fs);
-
-        nen.Child = null;
-        w.Content = goc;
-    }
-
-    private static void TextElementHelper(Border nen, Window w)
-    {
-        System.Windows.Documents.TextElement.SetFontFamily(nen, w.FontFamily);
-        System.Windows.Documents.TextElement.SetFontSize(nen, w.FontSize);
-        System.Windows.Documents.TextElement.SetForeground(nen, w.Foreground);
-    }
-
-    /// <summary>Bơm hàng đợi giao diện để các tác vụ async (nạp dữ liệu) chạy xong.</summary>
-    private static void ChoGiaoDien(int ms)
-    {
-        var het = DateTime.UtcNow.AddMilliseconds(ms);
-        while (DateTime.UtcNow < het)
-        {
-            var frame = new DispatcherFrame();
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
-            Dispatcher.PushFrame(frame);
-            Thread.Sleep(20);
-        }
+        using var fs = File.Create(file);
+        enc.Save(fs);
     }
 
     private static async Task<PhienLamViec> DungDuLieuMauAsync()
