@@ -57,7 +57,7 @@ public static class Program
 
         var main = new MainWindow(phien, new DichVuDongBoNen(phien))
         {
-            Left = 0, Top = 0, Width = 1440, Height = 900, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false,
+            Left = 0, Top = 0, Width = 1440, Height = 900, WindowState = WindowState.Normal, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false,
         };
         main.Show();
         var ds = (ListBox)main.FindName("DsChucNang");

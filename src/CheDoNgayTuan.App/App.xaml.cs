@@ -11,6 +11,18 @@ namespace CheDoNgayTuan.App;
 
 public partial class App : Application
 {
+    /// <summary>Hiển thị ngày giờ, số theo kiểu Việt Nam (dd/MM/yyyy) trên mọi điều khiển.</summary>
+    static App()
+    {
+        var vi = new System.Globalization.CultureInfo("vi-VN");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = vi;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = vi;
+        System.Globalization.CultureInfo.CurrentCulture = vi;
+        System.Globalization.CultureInfo.CurrentUICulture = vi;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(vi.IetfLanguageTag)));
+    }
+
     private DichVuDongBoNen? _dongBo;
 
     protected override async void OnStartup(StartupEventArgs e)

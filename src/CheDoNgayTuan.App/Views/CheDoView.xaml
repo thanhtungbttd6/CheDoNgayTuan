@@ -33,7 +33,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,14,16,12">
                     <ComboBox ItemsSource="{Binding DsDonVi}" SelectedItem="{Binding DonViChon}" DisplayMemberPath="TenDonVi" MinWidth="180" />
-                    <DatePicker SelectedDate="{Binding Ngay}" Width="150" Margin="12,0,0,2" />
+                    <DatePicker SelectedDate="{Binding Ngay}" Width="170" Margin="12,0,0,2" />
                     <TextBlock Text="{Binding DanhSach.Count, StringFormat={}{0} nội dung trong ngày}" Foreground="{StaticResource MauChuPhu}"
                                VerticalAlignment="Center" Margin="16,0,0,0" />
                 </StackPanel>
@@ -48,7 +48,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Nội dung" Binding="{Binding CheDo.TenCheDo}" Width="2*" IsReadOnly="True" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Nội dung" Binding="{Binding CheDo.TenCheDo}" Width="2*" MinWidth="200" IsReadOnly="True" FontWeight="SemiBold" />
                         <DataGridTemplateColumn Header="Loại" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -67,8 +67,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Quân số tham gia" Binding="{Binding QuanSoThamGia, TargetNullValue=''}" />
-                        <DataGridTextColumn Header="Nội dung cần khắc phục" Binding="{Binding NoiDungCanKhacPhuc}" Width="2*" />
+                        <DataGridTextColumn Header="Quân số" Binding="{Binding QuanSoThamGia, TargetNullValue=''}" />
+                        <DataGridTextColumn Header="Nội dung cần khắc phục" Binding="{Binding NoiDungCanKhacPhuc}" Width="2*" MinWidth="160" />
                         <DataGridTemplateColumn Header="Xác nhận" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

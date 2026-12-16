@@ -12,7 +12,7 @@
                 <TextBlock Text="Tình hình quân số, kết quả chế độ và việc cần làm" Foreground="{StaticResource MauChuPhu}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <DatePicker SelectedDate="{Binding Ngay}" Width="150" />
+                <DatePicker SelectedDate="{Binding Ngay}" Width="170" />
                 <Button Command="{Binding LamMoiCommand}" Style="{StaticResource NutPhu}" Margin="10,0,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource BieuTuong}" FontSize="13" Margin="0,0,8,0" />
@@ -133,12 +133,12 @@
                                 <TextBlock Text="Bảng quân số trong ngày" Style="{StaticResource TieuDeThe}" Margin="16,14,16,10" />
                                 <DataGrid ItemsSource="{Binding BangQuanSo}" MaxHeight="320">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Đơn vị" Binding="{Binding TenDonVi}" Width="*" />
-                                        <DataGridTextColumn Header="Cấp" Binding="{Binding Cap, Converter={StaticResource EnumChu}}" />
-                                        <DataGridTextColumn Header="Tổng" Binding="{Binding TongQuanSo}" />
-                                        <DataGridTextColumn Header="Có mặt" Binding="{Binding CoMat}" />
-                                        <DataGridTextColumn Header="Vắng" Binding="{Binding VangMat}" />
-                                        <DataGridTextColumn Header="Tỷ lệ" Binding="{Binding TyLeCoMat, StringFormat=P0}" />
+                                        <DataGridTextColumn Header="Đơn vị" Binding="{Binding TenDonVi}" Width="*" MinWidth="110" />
+                                        <DataGridTextColumn Header="Cấp" Binding="{Binding Cap, Converter={StaticResource EnumChu}}" Width="90" />
+                                        <DataGridTextColumn Header="Tổng" Binding="{Binding TongQuanSo}" Width="62" />
+                                        <DataGridTextColumn Header="Có mặt" Binding="{Binding CoMat}" Width="72" />
+                                        <DataGridTextColumn Header="Vắng" Binding="{Binding VangMat}" Width="62" />
+                                        <DataGridTextColumn Header="Tỷ lệ" Binding="{Binding TyLeCoMat, StringFormat=P0}" Width="62" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>

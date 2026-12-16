@@ -43,7 +43,7 @@
         </Grid>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding ThongBao}" Style="{StaticResource DongThongBao}" />
 
-        <ScrollViewer DockPanel.Dock="Right" Width="320" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer DockPanel.Dock="Right" Width="300" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <GroupBox Header="Giao nhiệm vụ cho cấp dưới">
                     <StackPanel>
@@ -94,11 +94,11 @@
                     <TextBlock DockPanel.Dock="Top" Text="Nhiệm vụ được cấp trên giao" Style="{StaticResource TieuDeThe}" Margin="16,14,16,10" />
                     <DataGrid ItemsSource="{Binding DuocGiao}" SelectedItem="{Binding NhiemVuNhanChon}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" FontWeight="SemiBold" />
-                            <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" />
+                            <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" MinWidth="200" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" MinWidth="90" />
                             <DataGridTextColumn Header="Ưu tiên" Binding="{Binding NhiemVu.UuTien, Converter={StaticResource EnumChu}}" />
-                            <DataGridTemplateColumn Header="Trạng thái" CellTemplate="{StaticResource OTrangThai}" />
-                            <DataGridTemplateColumn Header="Tiến độ" CellTemplate="{StaticResource OTienDo}" />
+                            <DataGridTemplateColumn Header="Trạng thái" CellTemplate="{StaticResource OTrangThai}" MinWidth="130" />
+                            <DataGridTemplateColumn Header="Tiến độ" CellTemplate="{StaticResource OTienDo}" MinWidth="130" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -108,12 +108,12 @@
                     <TextBlock DockPanel.Dock="Top" Text="Nhiệm vụ đã giao cho cấp dưới" Style="{StaticResource TieuDeThe}" Margin="16,14,16,10" />
                     <DataGrid ItemsSource="{Binding DaGiao}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" FontWeight="SemiBold" />
-                            <DataGridTextColumn Header="Đơn vị nhận" Binding="{Binding DonViNhan}" Width="*" />
-                            <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" />
-                            <DataGridTemplateColumn Header="Trạng thái" CellTemplate="{StaticResource OTrangThai}" />
-                            <DataGridTemplateColumn Header="Tiến độ" CellTemplate="{StaticResource OTienDo}" />
-                            <DataGridTextColumn Header="Báo cáo" Binding="{Binding BaoCao}" Width="2*" />
+                            <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" MinWidth="200" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Đơn vị nhận" Binding="{Binding DonViNhan}" Width="*" MinWidth="100" />
+                            <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" MinWidth="90" />
+                            <DataGridTemplateColumn Header="Trạng thái" CellTemplate="{StaticResource OTrangThai}" MinWidth="130" />
+                            <DataGridTemplateColumn Header="Tiến độ" CellTemplate="{StaticResource OTienDo}" MinWidth="130" />
+                            <DataGridTextColumn Header="Báo cáo" Binding="{Binding BaoCao}" Width="2*" MinWidth="180" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

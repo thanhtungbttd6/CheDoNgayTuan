@@ -20,7 +20,7 @@
         </Grid>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding ThongBao}" Style="{StaticResource DongThongBao}" />
 
-        <ScrollViewer DockPanel.Dock="Right" Width="320" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer DockPanel.Dock="Right" Width="300" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <GroupBox Header="Thêm quân nhân vào đơn vị đang chọn" IsEnabled="{Binding DuocSua}">
                     <StackPanel>
@@ -81,11 +81,11 @@
                 </Grid>
                 <DataGrid ItemsSource="{Binding DanhSach}" SelectedItem="{Binding QuanNhanChon}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Họ và tên" Binding="{Binding HoTen}" Width="2*" FontWeight="SemiBold" />
-                        <DataGridTextColumn Header="Cấp bậc" Binding="{Binding CapBac, Converter={StaticResource EnumChu}}" Width="*" />
-                        <DataGridTextColumn Header="Chức vụ" Binding="{Binding ChucVu}" Width="*" />
-                        <DataGridTextColumn Header="Đối tượng" Binding="{Binding DoiTuong, Converter={StaticResource EnumChu}}" />
-                        <DataGridTextColumn Header="Ngày về đơn vị" Binding="{Binding NgayVeDonVi, StringFormat=dd/MM/yyyy}" />
+                        <DataGridTextColumn Header="Họ và tên" Binding="{Binding HoTen}" Width="2*" MinWidth="170" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Cấp bậc" Binding="{Binding CapBac, Converter={StaticResource EnumChu}}" Width="*" MinWidth="90" />
+                        <DataGridTextColumn Header="Chức vụ" Binding="{Binding ChucVu}" Width="*" MinWidth="120" />
+                        <DataGridTextColumn Header="Đối tượng" Binding="{Binding DoiTuong, Converter={StaticResource EnumChu}}" MinWidth="80" />
+                        <DataGridTextColumn Header="Ngày về đơn vị" Binding="{Binding NgayVeDonVi, StringFormat=dd/MM/yyyy}" MinWidth="110" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
