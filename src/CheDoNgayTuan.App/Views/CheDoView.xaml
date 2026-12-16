@@ -1,0 +1,34 @@
+<UserControl x:Class="CheDoNgayTuan.App.Views.CheDoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Goc">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <TextBlock Text="Chế độ ngày, tuần" Style="{StaticResource TieuDe}" />
+            <ComboBox ItemsSource="{Binding DsDonVi}" SelectedItem="{Binding DonViChon}" DisplayMemberPath="TenDonVi" />
+            <DatePicker SelectedDate="{Binding Ngay}" VerticalAlignment="Center" />
+            <Button Content="Lưu kết quả" Command="{Binding LuuCommand}" />
+            <Button Content="Chỉ huy xác nhận" Command="{Binding XacNhanCommand}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ThongBao}" Foreground="{StaticResource MauCanhBao}" Margin="4" />
+        <DataGrid ItemsSource="{Binding DanhSach}" IsReadOnly="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Giờ" Binding="{Binding CheDo.GioBatDau, StringFormat=HH:mm}" IsReadOnly="True" />
+                <DataGridTextColumn Header="Nội dung" Binding="{Binding CheDo.TenCheDo}" Width="2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Loại" Binding="{Binding CheDo.Loai, Converter={StaticResource EnumChu}}" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Kết quả" Width="160">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{Binding DataContext.DsTrangThai, ElementName=Goc}"
+                                      SelectedItem="{Binding TrangThai, UpdateSourceTrigger=PropertyChanged}"
+                                      ItemTemplate="{StaticResource MauEnum}" Margin="0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Quân số tham gia" Binding="{Binding QuanSoThamGia, TargetNullValue=''}" />
+                <DataGridTextColumn Header="Nội dung cần khắc phục" Binding="{Binding NoiDungCanKhacPhuc}" Width="2*" />
+                <DataGridCheckBoxColumn Header="Đã xác nhận" Binding="{Binding DaXacNhan}" IsReadOnly="True" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

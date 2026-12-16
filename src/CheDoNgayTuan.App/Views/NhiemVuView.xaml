@@ -1,0 +1,69 @@
+<UserControl x:Class="CheDoNgayTuan.App.Views.NhiemVuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <TextBlock Text="Giao việc" Style="{StaticResource TieuDe}" />
+            <Button Content="Làm mới" Command="{Binding TaiCommand}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ThongBao}" Foreground="{StaticResource MauCanhBao}" Margin="4" />
+
+        <StackPanel DockPanel.Dock="Right" Width="300" Margin="8,0,0,0">
+            <GroupBox Header="Giao nhiệm vụ cho cấp dưới">
+                <StackPanel>
+                    <ComboBox ItemsSource="{Binding DsDonViCapDuoi}" SelectedItem="{Binding DonViNhan}" DisplayMemberPath="TenDonVi" />
+                    <TextBlock Text="Tiêu đề" Margin="4,4,4,0" />
+                    <TextBox Text="{Binding TieuDe, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Nội dung" Margin="4,4,4,0" />
+                    <TextBox Text="{Binding NoiDung}" AcceptsReturn="True" Height="70" TextWrapping="Wrap" />
+                    <TextBlock Text="Hạn hoàn thành" Margin="4,4,4,0" />
+                    <DatePicker SelectedDate="{Binding Han}" />
+                    <ComboBox ItemsSource="{Binding DsUuTien}" SelectedItem="{Binding UuTien}" ItemTemplate="{StaticResource MauEnum}" />
+                    <Button Content="Giao" Command="{Binding GiaoCommand}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="Báo cáo tiến độ (nhiệm vụ được giao đang chọn)" Margin="0,8,0,0">
+                <StackPanel>
+                    <ComboBox ItemsSource="{Binding DsTrangThai}" SelectedItem="{Binding TrangThaiMoi}" ItemTemplate="{StaticResource MauEnum}" />
+                    <TextBlock Text="% hoàn thành" Margin="4,4,4,0" />
+                    <TextBox Text="{Binding PhanTram}" />
+                    <TextBlock Text="Nội dung báo cáo" Margin="4,4,4,0" />
+                    <TextBox Text="{Binding BaoCao}" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+                    <Button Content="Gửi báo cáo" Command="{Binding BaoCaoTienDoCommand}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Nhiệm vụ được cấp trên giao" FontWeight="SemiBold" Margin="4" />
+            <DataGrid Grid.Row="1" ItemsSource="{Binding DuocGiao}" SelectedItem="{Binding NhiemVuNhanChon}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" />
+                    <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" />
+                    <DataGridTextColumn Header="Ưu tiên" Binding="{Binding NhiemVu.UuTien, Converter={StaticResource EnumChu}}" />
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding TrangThai, Converter={StaticResource EnumChu}}" />
+                    <DataGridTextColumn Header="%" Binding="{Binding PhanTram}" />
+                    <DataGridCheckBoxColumn Header="Quá hạn" Binding="{Binding QuaHan, Mode=OneWay}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="2" Text="Nhiệm vụ đã giao cho cấp dưới" FontWeight="SemiBold" Margin="4,12,4,4" />
+            <DataGrid Grid.Row="3" ItemsSource="{Binding DaGiao}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nhiệm vụ" Binding="{Binding NhiemVu.TieuDe}" Width="2*" />
+                    <DataGridTextColumn Header="Đơn vị nhận" Binding="{Binding DonViNhan}" Width="*" />
+                    <DataGridTextColumn Header="Hạn" Binding="{Binding NhiemVu.HanHoanThanh, StringFormat=dd/MM HH:mm}" />
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding TrangThai, Converter={StaticResource EnumChu}}" />
+                    <DataGridTextColumn Header="%" Binding="{Binding PhanTram}" />
+                    <DataGridTextColumn Header="Báo cáo" Binding="{Binding BaoCao}" Width="2*" />
+                    <DataGridCheckBoxColumn Header="Quá hạn" Binding="{Binding QuaHan, Mode=OneWay}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>

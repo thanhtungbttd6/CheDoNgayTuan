@@ -1,0 +1,29 @@
+<Window x:Class="CheDoNgayTuan.App.Views.DangNhapWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Đăng nhập – Quản lý chế độ ngày, tuần" Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" Background="{StaticResource MauNen}">
+    <StackPanel Margin="20">
+        <TextBlock Text="QUẢN LÝ QUÂN SỐ VÀ CHẾ ĐỘ NGÀY, TUẦN" Style="{StaticResource TieuDe}" TextWrapping="Wrap" />
+        <TextBlock x:Name="TxtDonVi" Margin="4,0,4,12" Foreground="Gray" />
+
+        <StackPanel x:Name="KhungDangNhap">
+            <TextBlock Text="Tên đăng nhập" Margin="4,0" />
+            <TextBox x:Name="TxtTen" />
+            <TextBlock Text="Mật khẩu" Margin="4,8,4,0" />
+            <PasswordBox x:Name="TxtMatKhau" Margin="4" Padding="4" />
+            <Button Content="Đăng nhập" IsDefault="True" HorizontalAlignment="Right" Click="DangNhap_Click" />
+        </StackPanel>
+
+        <StackPanel x:Name="KhungDoiMatKhau" Visibility="Collapsed">
+            <TextBlock Text="Lần đăng nhập đầu tiên: bắt buộc đổi mật khẩu (tối thiểu 8 ký tự)." TextWrapping="Wrap" Margin="4" />
+            <TextBlock Text="Mật khẩu mới" Margin="4,8,4,0" />
+            <PasswordBox x:Name="TxtMatKhauMoi" Margin="4" Padding="4" />
+            <TextBlock Text="Nhập lại mật khẩu mới" Margin="4,8,4,0" />
+            <PasswordBox x:Name="TxtMatKhauMoi2" Margin="4" Padding="4" />
+            <Button Content="Đổi mật khẩu" IsDefault="True" HorizontalAlignment="Right" Click="DoiMatKhau_Click" />
+        </StackPanel>
+
+        <TextBlock x:Name="TxtLoi" Foreground="{StaticResource MauCanhBao}" TextWrapping="Wrap" Margin="4" />
+    </StackPanel>
+</Window>

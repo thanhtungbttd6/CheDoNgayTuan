@@ -1,0 +1,12 @@
+{
+  "Nut": {
+    "MaMay": "DD1-MAY01",
+    "DonViId": "20000000-0000-0000-0000-000000000001",
+    "KhoaBiMat": "<cùng khoá với Tiểu đoàn>",
+    "DiaChiCapTren": "http://192.168.10.1:5300",
+    "BatMayChu": true,
+    "DiaChiLangNghe": "192.168.10.11",
+    "CongLangNghe": 5300,
+    "ChuKyDongBoGiay": 60
+  }
+}

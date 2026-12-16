@@ -1,0 +1,24 @@
+name: build
+
+on:
+  push:
+    branches: [main, master, "claude/**"]
+  pull_request:
+
+jobs:
+  build-test:
+    # WPF chỉ build được trên Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore CheDoNgayTuan.sln
+      - name: Build
+        run: dotnet build CheDoNgayTuan.sln -c Release --no-restore
+      - name: Test
+        run: dotnet test CheDoNgayTuan.sln -c Release --no-build --verbosity normal
+      - name: Giả lập LAN 3 cấp
+        run: dotnet run --project tools/CheDoNgayTuan.LanSimulator -c Release --no-build -- --thu-muc ${{ runner.temp }}/sim-data

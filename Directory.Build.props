@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Company>CheDoNgayTuan</Company>
+    <Product>Phần mềm quản lý quân số và duy trì chế độ ngày, tuần</Product>
+    <Version>0.1.0</Version>
+    <!-- Cho phép build project WPF trên máy Linux/macOS (chỉ biên dịch, không chạy được). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Không gửi telemetry, không tự kiểm tra cập nhật. -->
+    <SatelliteResourceLanguages>vi;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

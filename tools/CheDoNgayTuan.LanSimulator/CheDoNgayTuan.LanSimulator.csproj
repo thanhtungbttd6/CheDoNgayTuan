@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CheDoNgayTuan.LanSimulator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CheDoNgayTuan.Sync\CheDoNgayTuan.Sync.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\cau-truc-don-vi.mau.json" Link="cau-truc-don-vi.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

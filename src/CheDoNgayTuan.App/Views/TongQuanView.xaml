@@ -1,0 +1,68 @@
+<UserControl x:Class="CheDoNgayTuan.App.Views.TongQuanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <TextBlock Text="Tổng quan đơn vị" Style="{StaticResource TieuDe}" />
+            <DatePicker SelectedDate="{Binding Ngay}" VerticalAlignment="Center" />
+            <Button Content="Làm mới" Command="{Binding LamMoiCommand}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ThongBao}" Foreground="{StaticResource MauCanhBao}" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="Quân số trong ngày" FontWeight="SemiBold" Margin="4" />
+            <DataGrid Grid.Row="1" ItemsSource="{Binding BangQuanSo}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding TenDonVi}" Width="*" />
+                    <DataGridTextColumn Header="Cấp" Binding="{Binding Cap, Converter={StaticResource EnumChu}}" />
+                    <DataGridTextColumn Header="Tổng" Binding="{Binding TongQuanSo}" />
+                    <DataGridTextColumn Header="Có mặt" Binding="{Binding CoMat}" />
+                    <DataGridTextColumn Header="Vắng" Binding="{Binding VangMat}" />
+                    <DataGridTextColumn Header="Tỷ lệ" Binding="{Binding TyLeCoMat, StringFormat=P0}" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="2" Text="Kết quả chế độ trong tuần" FontWeight="SemiBold" Margin="4,12,4,4" />
+            <DataGrid Grid.Row="3" ItemsSource="{Binding KetQuaCheDoTuan}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding TenDonVi}" Width="*" />
+                    <DataGridTextColumn Header="Số nội dung" Binding="{Binding TongNoiDung}" />
+                    <DataGridTextColumn Header="Hoàn thành" Binding="{Binding HoanThanh}" />
+                    <DataGridTextColumn Header="Tỷ lệ" Binding="{Binding TyLe, StringFormat=P0}" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Column="1" Text="Nhắc việc, cảnh báo" FontWeight="SemiBold" Margin="12,4,4,4" />
+            <ListBox Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Margin="12,4,4,4" ItemsSource="{Binding NhacViec}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="2,4">
+                            <TextBlock Text="{Binding NoiDung}" TextWrapping="Wrap" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CanhBao}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource MauCanhBao}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding ThoiDiem, StringFormat=HH:mm dd/MM}" Foreground="Gray" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CheDoNgayTuan.Sync</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel dùng làm máy chủ đồng bộ trong mạng LAN (đi kèm .NET, không cần gói ngoài). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CheDoNgayTuan.Data\CheDoNgayTuan.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CheDoNgayTuan.Sync.Tests" />
+  </ItemGroup>
+</Project>

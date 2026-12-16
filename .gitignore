@@ -1,0 +1,20 @@
+# Build
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Dữ liệu chạy thử – KHÔNG đưa dữ liệu quân nhân lên git
+*.db
+*.db-shm
+*.db-wal
+sim-data/
+data/
+appsettings.Local.json
+*.key
