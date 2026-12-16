@@ -8,6 +8,14 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Khai báo rõ, không phụ thuộc danh sách using ngầm định của WPF (khác nhau giữa các bản SDK). -->
+    <Using Include="System.Net.Http" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Collections.Generic" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\CheDoNgayTuan.Sync\CheDoNgayTuan.Sync.csproj" />
   </ItemGroup>
   <ItemGroup>
