@@ -13,6 +13,7 @@ public sealed record SoLieuQuanSo(
 {
     public int VangMat => TongQuanSo - CoMat;
     public double TyLeCoMat => TongQuanSo == 0 ? 0 : (double)CoMat / TongQuanSo;
+    public double PhanTramCoMat => TyLeCoMat * 100;
 }
 
 /// <summary>

@@ -7,6 +7,7 @@ namespace CheDoNgayTuan.Data.DichVu;
 public sealed record KetQuaCheDoDonVi(Guid DonViId, string TenDonVi, int TongNoiDung, int HoanThanh)
 {
     public double TyLe => TongNoiDung == 0 ? 0 : (double)HoanThanh / TongNoiDung;
+    public double PhanTram => TyLe * 100;
 }
 
 /// <summary>Nạp dữ liệu từ CSDL cục bộ rồi gọi các bộ tính của Core.</summary>

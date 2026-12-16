@@ -4,43 +4,15 @@
              xmlns:local="clr-namespace:CheDoNgayTuan.App"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <local:EnumSangChu x:Key="EnumChu" />
-        <DataTemplate x:Key="MauEnum">
-            <TextBlock Text="{Binding Converter={StaticResource EnumChu}}" />
-        </DataTemplate>
-        <BooleanToVisibilityConverter x:Key="BoolSangHien" />
-        <SolidColorBrush x:Key="MauChuDao" Color="#2E5E3E" />
-        <SolidColorBrush x:Key="MauNen" Color="#F4F6F3" />
-        <SolidColorBrush x:Key="MauCanhBao" Color="#B3261E" />
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="Margin" Value="4" />
-            <Setter Property="MinWidth" Value="90" />
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="Margin" Value="4" />
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="Margin" Value="4" />
-            <Setter Property="MinWidth" Value="140" />
-        </Style>
-        <Style TargetType="DatePicker">
-            <Setter Property="Margin" Value="4" />
-        </Style>
-        <Style TargetType="DataGrid">
-            <Setter Property="AutoGenerateColumns" Value="False" />
-            <Setter Property="CanUserAddRows" Value="False" />
-            <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="HeadersVisibility" Value="Column" />
-            <Setter Property="Margin" Value="4" />
-            <Setter Property="AlternatingRowBackground" Value="#F0F3EE" />
-        </Style>
-        <Style x:Key="TieuDe" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="4,0,4,8" />
-            <Setter Property="Foreground" Value="{StaticResource MauChuDao}" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/QuanSu.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <local:EnumSangChu x:Key="EnumChu" />
+            <BooleanToVisibilityConverter x:Key="BoolSangHien" />
+            <DataTemplate x:Key="MauEnum">
+                <TextBlock Text="{Binding Converter={StaticResource EnumChu}}" />
+            </DataTemplate>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -22,3 +22,9 @@ jobs:
         run: dotnet test CheDoNgayTuan.sln -c Release --no-build --verbosity normal
       - name: Giả lập LAN 3 cấp
         run: dotnet run --project tools/CheDoNgayTuan.LanSimulator -c Release --no-build -- --thu-muc ${{ runner.temp }}/sim-data
+      - name: Chụp ảnh giao diện
+        run: dotnet run --project tools/CheDoNgayTuan.ChupGiaoDien -c Release --no-build -- ${{ runner.temp }}/anh-giao-dien
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anh-giao-dien
+          path: ${{ runner.temp }}/anh-giao-dien
