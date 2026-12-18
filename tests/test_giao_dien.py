@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from PySide6.QtCore import Qt
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
@@ -35,4 +36,11 @@ def test_mo_tat_ca_man_hinh(kho):
     truoc = mh.bang.item(10, 3).data(0x0100)
     mh.bam_o(10, 3)
     assert mh.bang.item(10, 3).data(0x0100) != truoc
+    # sắp xếp danh sách quân nhân theo chức vụ: ct đứng đầu
+    qn = cs.man_hinh[1]
+    cs.mo(1, hieu_ung=False)
+    qn.bang.sortByColumn(2, Qt.SortOrder.AscendingOrder)
+    assert qn.bang.item(0, 2).text() == "ct"
+    qn.bang.sortByColumn(6, Qt.SortOrder.DescendingOrder)  # nhập ngũ mới nhất lên đầu
+    assert qn.bang.item(0, 6).text() == "03/2026"
     cs.close()

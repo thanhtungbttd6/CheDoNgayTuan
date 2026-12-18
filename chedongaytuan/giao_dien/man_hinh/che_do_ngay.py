@@ -15,6 +15,8 @@ from chedongaytuan.giao_dien.thanh_phan import (BoChon, ChipTrangThai, KhungVat,
 from chedongaytuan.nghiep_vu import danh_muc as dm
 from chedongaytuan.nghiep_vu.thong_ke import khung_dang_dien_ra, ti_le_hoan_thanh
 
+THU_NGAN = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+
 
 def chu_thich() -> QWidget:
     w = QWidget()
@@ -29,9 +31,9 @@ def chu_thich() -> QWidget:
 
 
 class ManHinhCheDoNgay(ManHinh):
-    MA = "04 // 11 CHẾ ĐỘ TRONG NGÀY"
+    MA = "11 CHẾ ĐỘ TRONG NGÀY"
     TIEU_DE = "Chế độ ngày"
-    MO_TA = "Bấm vào ô để đổi kết quả nhanh · chọn ô để ghi quân số tham gia và nội dung cần khắc phục"
+    MO_TA = "Bấm vào một ô để đánh dấu kết quả; ghi quân số tham gia và nội dung cần khắc phục ở khung bên phải"
     LOAI = "ngay"
 
     def __init__(self, kho, cua_so):
@@ -40,7 +42,7 @@ class ManHinhCheDoNgay(ManHinh):
         self._tao_dieu_khien_ngay()
         hang = QHBoxLayout()
         hang.setSpacing(16)
-        self.khung = KhungVat("Kết quả thực hiện", "CĐ-KQ", nhan_manh=True)
+        self.khung = KhungVat("Kết quả thực hiện", nhan_manh=True)
         self.bang = tao_bang(["#", "Chế độ", "Thời gian"], [48, 0, 170], 46)
         self.bang.setItemDelegate(UyQuyenTrangThai(self.bang))
         self.bang.setSelectionBehavior(self.bang.SelectionBehavior.SelectItems)
@@ -52,8 +54,8 @@ class ManHinhCheDoNgay(ManHinh):
         self.khung.noi_dung.addWidget(chu_thich(), 0, Qt.AlignmentFlag.AlignLeft)
         hang.addWidget(self.khung, 1)
 
-        self.khung_ct = KhungVat("Chi tiết", "CĐ-CT")
-        self.khung_ct.setFixedWidth(360)
+        self.khung_ct = KhungVat("Chi tiết")
+        self.khung_ct.setFixedWidth(330)
         f = self.khung_ct.noi_dung
         self.nhan_cd = nhan("", phong(PHONG_TIEU_DE, 19, QFont.Weight.DemiBold), Mau.CHU, True)
         self.nhan_dv = nhan("", phong_nhan(11), Mau.VANG)
@@ -113,11 +115,14 @@ class ManHinhCheDoNgay(ManHinh):
                                         max(self.ngay_cua(c) for c in self.che_do) if self.che_do else ngay)
         cot = ["#", "Chế độ", "Thời gian" if self.LOAI == "ngay" else "Ngày · giờ"] + [d["ky_hieu"] for d in self.don_vi] + ["Tỷ lệ"]
         self.bang.setColumnCount(len(cot))
-        self.bang.setHorizontalHeaderLabels([c.upper() for c in cot])
+        self.bang.setHorizontalHeaderLabels(
+            [c.upper() for c in cot[:3]] + [d["ky_hieu"] for d in self.don_vi] + ["TỶ LỆ"])
         for i in range(3, 3 + len(self.don_vi)):
-            self.bang.setColumnWidth(i, 88)
-        self.bang.setColumnWidth(2, 170 if self.LOAI == "ngay" else 210)
-        self.bang.setColumnWidth(len(cot) - 1, 80)
+            self.bang.setColumnWidth(i, 76)
+            self.bang.horizontalHeaderItem(i).setToolTip(self.don_vi[i - 3]["ten"])
+        self.bang.setColumnWidth(2, 120 if self.LOAI == "ngay" else 130)
+        self.bang.setColumnWidth(len(cot) - 1, 64)
+        self.bang.setColumnWidth(0, 50)
         self.bang.setRowCount(len(self.che_do))
         bay_gio = self.bay_gio_co_dinh or datetime.now()
         tat_ca = []
@@ -126,13 +131,15 @@ class ManHinhCheDoNgay(ManHinh):
                 khung_dang_dien_ra(k["bat_dau"], k["ket_thuc"], bay_gio.time()) for k in cd["khung_gio"])
             self.bang.setItem(r, 0, o_bang(f"{r + 1:02d}", Mau.VANG if dang else Mau.CHU_MO,
                                            phong(PHONG_TIEU_DE, 13, QFont.Weight.Bold)))
-            self.bang.setItem(r, 1, o_bang(("▶  " if dang else "") + cd["ten"], Mau.VANG if dang else Mau.CHU,
-                                           phong(co=15, dam=QFont.Weight.DemiBold)))
+            o_ten = o_bang(("▶  " if dang else "") + cd["ten"], Mau.VANG if dang else Mau.CHU,
+                           phong(co=15, dam=QFont.Weight.DemiBold))
+            o_ten.setToolTip(cd["ten"])
+            self.bang.setItem(r, 1, o_ten)
             gio = "  ".join(f"{k['bat_dau']}–{k['ket_thuc']}" for k in cd["khung_gio"])
             if self.LOAI == "tuan":
-                gio = f"{dm.THU[cd['thu'] or 0]} {self.ngay_cua(cd):%d.%m} · {gio}"
+                gio = f"{THU_NGAN[cd['thu'] or 0]} {self.ngay_cua(cd):%d.%m} · {cd['khung_gio'][0]['bat_dau'] if cd['khung_gio'] else ''}"
             o = o_bang(gio, Mau.CHU_PHU, phong(PHONG_TIEU_DE, 12.5))
-            o.setToolTip("\n".join(f"{k['bat_dau']}–{k['ket_thuc']}  {k['ghi_chu']}" for k in cd["khung_gio"]))
+            o.setToolTip((f"{dm.THU[cd['thu'] or 0]} {self.ngay_cua(cd):%d/%m/%Y}\n" if self.LOAI == "tuan" else "") + "\n".join(f"{k['bat_dau']}–{k['ket_thuc']}  {k['ghi_chu']}" for k in cd["khung_gio"]))
             self.bang.setItem(r, 2, o)
             tt_hang = []
             for c, dv in enumerate(self.don_vi):
@@ -183,7 +190,7 @@ class ManHinhCheDoNgay(ManHinh):
         if not o:
             return
         cd, dv, kq = o
-        self.nhan_dv.setText(f"{dv['ky_hieu']} // {hoa(dv['ten'])}")
+        self.nhan_dv.setText(f"{dv['ky_hieu']}  ·  {hoa(dv['ten'])}")
         self.nhan_cd.setText(hoa(cd["ten"]))
         self.nhan_gio.setText(" · ".join(f"{k['bat_dau']}–{k['ket_thuc']}" + (f" {k['ghi_chu']}" if k["ghi_chu"] else "")
                                          for k in cd["khung_gio"]) + f"\n{cd['mo_ta']}")

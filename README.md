@@ -14,12 +14,12 @@ trung đội (đại đội nhập thay, không cần máy ở trung đội), r�
 | Phân hệ | Nội dung |
 |---|---|
 | 01 Tổng quan | Quân số / có mặt / vắng / tỷ lệ hoàn thành chế độ; thời gian biểu 11 chế độ trong ngày với vạch giờ hiện tại; quân số từng đơn vị; nhắc việc; chế độ tuần |
-| 02 Quân nhân | Danh sách theo BCH / trung đội, tìm kiếm, thêm / sửa hồ sơ |
+| 02 Quân nhân | Danh sách theo đơn vị, tìm kiếm, sắp xếp theo cột, thêm / sửa hồ sơ; chức vụ ghi tắt (ct, bt, at, cs…) |
 | 03 Quân số | Bảng quân số theo đơn vị và lý do vắng, ghi vắng mặt, đánh dấu đã về |
 | 04 Chế độ ngày | Ma trận 11 chế độ × đơn vị; bấm ô để đổi kết quả; ghi quân số tham gia, nội dung cần khắc phục |
 | 05 Chế độ tuần | 3 chế độ trong tuần × đơn vị; lịch sử 8 tuần |
 | 06 Báo cáo | 4 mẫu tạm thời (quân số, chế độ ngày, chế độ tuần, danh sách quân nhân) theo kỳ ngày / tuần / tháng → Excel, Word |
-| 07 Danh mục | Tên đơn vị, trung đội, thời gian biểu từng chế độ (nhiều khung giờ), sao lưu dữ liệu, đổi mật khẩu |
+| 07 Danh mục | Tên đơn vị, trung đội / tiểu đội trực thuộc, thời gian biểu từng chế độ (nhiều khung giờ), sao lưu dữ liệu, đổi mật khẩu |
 
 Ảnh các màn hình: [docs/anh](docs/anh).
 
@@ -55,6 +55,9 @@ python -m chedongaytuan.cong_cu.chup_giao_dien  # chụp ảnh mọi màn hình 
 
 Nếu PowerShell chặn `Activate.ps1`: chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần.
 Trên Linux / macOS: `source .venv/bin/activate`.
+
+Dữ liệu mẫu (tên giả ghép ngẫu nhiên): C bộ (ct, pct, ctv, ctv/p, y tá), 3 trung đội b1–b3 mỗi trung đội 28 người
+(1 bt + 3 tiểu đội × 1 at + 8 cs), a.CO60mm và a.ĐL mỗi tiểu đội 6 người (1 kđt + 5 cs) – tổng 101 quân nhân.
 
 Lần đầu chạy không có dữ liệu mẫu, màn hình đăng nhập chuyển thành **thiết lập lần đầu** (tên đại đội,
 cấp trên, tài khoản chỉ huy). Muốn làm lại từ đầu: xoá thư mục `du-lieu`.

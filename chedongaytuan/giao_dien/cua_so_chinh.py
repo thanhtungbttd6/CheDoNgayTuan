@@ -74,22 +74,20 @@ class CuaSoChinh(QMainWindow):
         ten = QVBoxLayout()
         ten.setSpacing(0)
         ten.addWidget(nhan(hoa(dd.get("ten", "Đại đội")), phong(PHONG_HUY_HIEU, 23), Mau.CHU))
-        ten.addWidget(nhan(f"// {hoa(kho.doc('ten_cap_tren', ''))}", phong_nhan(9.5), Mau.VANG))
+        ten.addWidget(nhan(hoa(kho.doc("ten_cap_tren", "")), phong_nhan(9.5), Mau.VANG))
         dau.addLayout(ten, 1)
         doc.addLayout(dau)
         doc.addSpacing(30)
-        doc.addWidget(self._nhan_muc("PHÂN HỆ"))
+        doc.addWidget(self._nhan_muc("CHỨC NĂNG"))
         doc.addSpacing(8)
         self.dieu_huong = DieuHuong(PHAN_HE)
         doc.addWidget(self.dieu_huong)
         doc.addStretch(1)
-        doc.addWidget(self._nhan_muc("TRẠNG THÁI"))
-        doc.addSpacing(10)
         tt = QHBoxLayout()
         tt.setContentsMargins(24, 0, 16, 0)
         tt.setSpacing(8)
         tt.addWidget(ChamNhay(Mau.REU))
-        tt.addWidget(nhan("NGOẠI TUYẾN · DỮ LIỆU CỤC BỘ", phong_nhan(10), Mau.REU), 1)
+        tt.addWidget(nhan("Dữ liệu lưu trên máy này", phong(co=13), Mau.REU), 1)
         doc.addLayout(tt)
         doc.addSpacing(16)
         nd = kho.nguoi_dung or {}
@@ -109,7 +107,7 @@ class CuaSoChinh(QMainWindow):
         o_nd.addLayout(tt_nd, 1)
         doc.addLayout(o_nd)
         doc.addSpacing(12)
-        doc.addWidget(nhan(f"      PHIÊN BẢN {__version__}", phong_nhan(9), Mau.CHU_MO))
+        doc.addWidget(nhan(f"      Phiên bản {__version__.split('a')[0]} (thử nghiệm)", phong(co=12), Mau.CHU_MO))
         ngang.addWidget(cot)
 
         # ---------------------------------------------------------------- phải
@@ -175,7 +173,7 @@ class CuaSoChinh(QMainWindow):
         self.cap_nhat_thanh_tren()
 
     def _nhan_muc(self, van_ban: str) -> QWidget:
-        w = nhan(f"// {van_ban}", phong_nhan(10), Mau.CHU_MO)
+        w = nhan(van_ban, phong_nhan(10), Mau.CHU_MO)
         w.setContentsMargins(26, 0, 0, 0)
         return w
 
@@ -205,7 +203,7 @@ class CuaSoChinh(QMainWindow):
             self.nhan_che_do.setText(f"{hoa(cd['ten'])}   {k['bat_dau']}–{k['ket_thuc']}")
         else:
             self.nhan_dang.setText("NGOÀI GIỜ CHẾ ĐỘ")
-            self.nhan_che_do.setText("SINH HOẠT TỰ DO")
+            self.nhan_che_do.setText("GIỜ TỰ DO")
         if tiep:
             cd, k = tiep
             self.nhan_tiep.setText(f"{k['bat_dau']}  {cd['ten']}  ·  sau {khoang_tiep // 60:d} giờ {khoang_tiep % 60:02d} phút"

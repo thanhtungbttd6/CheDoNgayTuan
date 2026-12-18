@@ -16,9 +16,9 @@ from chedongaytuan.nghiep_vu import danh_muc as dm
 from chedongaytuan.nghiep_vu.thong_ke import doc_khung_gio
 
 class ManHinhDanhMuc(ManHinh):
-    MA = "07 // CẤU HÌNH"
+    MA = "CÀI ĐẶT"
     TIEU_DE = "Danh mục"
-    MO_TA = "Thông tin đơn vị, các trung đội, thời gian biểu chế độ ngày – tuần, sao lưu dữ liệu"
+    MO_TA = "Tên đơn vị, các đơn vị trực thuộc, giờ giấc từng chế độ, sao lưu dữ liệu và mật khẩu"
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
@@ -26,7 +26,7 @@ class ManHinhDanhMuc(ManHinh):
         hang.setSpacing(16)
 
         # ---- đơn vị
-        self.khung_dv = KhungVat("Đơn vị", "DM-DV")
+        self.khung_dv = KhungVat("Đơn vị")
         f = self.khung_dv.noi_dung
         self.o_ten_dd = QLineEdit()
         self.o_ky_hieu_dd = QLineEdit()
@@ -40,16 +40,19 @@ class ManHinhDanhMuc(ManHinh):
         luoi.setColumnStretch(0, 3)
         luoi.setColumnStretch(1, 1)
         f.addLayout(luoi)
-        f.addWidget(nhan("CÁC ĐƠN VỊ TRỰC THUỘC", phong_nhan(10.5), Mau.CHU_PHU))
-        self.bang_dv = tao_bang(["Ký hiệu", "Tên đơn vị", "Loại"], [90, 0, 120], 38)
+        f.addWidget(nhan("CÁC ĐƠN VỊ TRỰC THUỘC  ·  BẤM ĐÚP ĐỂ SỬA", phong_nhan(10.5), Mau.CHU_PHU))
+        self.bang_dv = tao_bang(["Ký hiệu", "Tên đơn vị", "Loại"], [120, 0, 110], 38)
         self.bang_dv.setEditTriggers(self.bang_dv.EditTrigger.DoubleClicked | self.bang_dv.EditTrigger.EditKeyPressed)
         f.addWidget(self.bang_dv)
         nut = QHBoxLayout()
         nut_td = NutLenh("Thêm trung đội", "phu", "+", nho=True)
-        nut_td.clicked.connect(self.them_trung_doi)
+        nut_td.clicked.connect(lambda: self.them_don_vi("trung_doi"))
+        nut_a = NutLenh("Thêm tiểu đội", "phu", "+", nho=True)
+        nut_a.clicked.connect(lambda: self.them_don_vi("tieu_doi"))
         nut_luu = NutLenh("Lưu đơn vị", "chinh", "✓", nho=True)
         nut_luu.clicked.connect(self.luu_don_vi)
         nut.addWidget(nut_td)
+        nut.addWidget(nut_a)
         nut.addStretch(1)
         nut.addWidget(nut_luu)
         f.addLayout(nut)
@@ -58,14 +61,14 @@ class ManHinhDanhMuc(ManHinh):
         # ---- dữ liệu & tài khoản
         cot = QVBoxLayout()
         cot.setSpacing(16)
-        self.khung_dl = KhungVat("Dữ liệu", "DM-DL")
+        self.khung_dl = KhungVat("Dữ liệu")
         self.nhan_dl = nhan("", phong(co=13), Mau.CHU_PHU, True)
         self.khung_dl.noi_dung.addWidget(self.nhan_dl)
         nut_sl = NutLenh("Sao lưu ngay", "phu", "⤓", nho=True)
         nut_sl.clicked.connect(self.sao_luu)
         self.khung_dl.noi_dung.addWidget(nut_sl, 0, Qt.AlignmentFlag.AlignLeft)
         cot.addWidget(self.khung_dl)
-        self.khung_tk = KhungVat("Tài khoản", "DM-TK")
+        self.khung_tk = KhungVat("Tài khoản")
         self.o_mk_cu = QLineEdit()
         self.o_mk_moi = QLineEdit()
         for o in (self.o_mk_cu, self.o_mk_moi):
@@ -85,7 +88,7 @@ class ManHinhDanhMuc(ManHinh):
         self.bo.addLayout(hang)
 
         # ---- thời gian biểu
-        self.khung_tg = KhungVat("Thời gian biểu chế độ", "DM-TG", nhan_manh=True)
+        self.khung_tg = KhungVat("Thời gian biểu chế độ", nhan_manh=True)
         self.loc_loai = BoChon(["Chế độ ngày", "Chế độ tuần"])
         self.loc_loai.doi.connect(lambda _: self.nap_che_do())
         self.khung_tg.thanh_tieu_de.addWidget(self.loc_loai)
@@ -106,7 +109,7 @@ class ManHinhDanhMuc(ManHinh):
         sua.addWidget(truong("Tên chế độ", self.o_ten_cd))
         self.truong_thu = truong("Thứ trong tuần", self.o_thu)
         sua.addWidget(self.truong_thu)
-        sua.addWidget(truong("Khung giờ", self.o_khung, "Nhiều khung cách nhau bằng dấu chấm phẩy. Qua nửa đêm: 22:00–05:30."))
+        sua.addWidget(truong("Khung giờ", self.o_khung, "Nếu có nhiều buổi, ngăn cách bằng dấu chấm phẩy. Ví dụ: 11:30–13:30 Nghỉ trưa; 22:00–05:30 Ngủ đêm"))
         sua.addWidget(truong("Mô tả / nội dung kiểm tra", self.o_mo_ta))
         nut_cd = NutLenh("Lưu chế độ", "chinh", "✓", nho=True)
         nut_cd.clicked.connect(self.luu_che_do)
@@ -138,11 +141,15 @@ class ManHinhDanhMuc(ManHinh):
             it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEditable)
             self.bang_dv.setItem(r, 2, it)
         chieu_cao_vua(self.bang_dv)
-        kich_thuoc = self.kho.duong_dan.stat().st_size / 1024 if self.kho.duong_dan.exists() else 0
-        self.nhan_dl.setText(f"Tệp dữ liệu: {self.kho.duong_dan}\nDung lượng: {kich_thuoc:,.0f} KB · "
-                             f"Sao lưu lưu vào thư mục «sao-luu» cạnh dữ liệu. Chép cả thư mục «du-lieu» sang USB để chuyển máy.")
+        sao_luu = sorted((thu_muc_du_lieu() / "sao-luu").glob("*.db")) if (thu_muc_du_lieu() / "sao-luu").exists() else []
+        lan_cuoi = (datetime.fromtimestamp(sao_luu[-1].stat().st_mtime).strftime("%H:%M ngày %d/%m/%Y")
+                    if sao_luu else "chưa sao lưu lần nào")
+        self.nhan_dl.setText(
+            f"Toàn bộ dữ liệu của đơn vị nằm trong thư mục:\n{thu_muc_du_lieu()}\n\n"
+            f"Nên sao lưu cuối mỗi tuần. Khi chuyển sang máy khác, chép cả thư mục này.\n"
+            f"Lần sao lưu gần nhất: {lan_cuoi}.")
         nd = self.kho.nguoi_dung or {}
-        self.nhan_tk.setText(f"{nd.get('ho_ten', '')} · {nd.get('ten_dang_nhap', '')}")
+        self.nhan_tk.setText(f"{nd.get('ho_ten', '')} · tên đăng nhập: {nd.get('ten_dang_nhap', '')}")
         self.nap_che_do()
 
     def nap_che_do(self):
@@ -201,10 +208,10 @@ class ManHinhDanhMuc(ManHinh):
         self.lam_moi()
         self.bao("Đã lưu thông tin đơn vị")
 
-    def them_trung_doi(self):
-        self.kho.them_trung_doi()
+    def them_don_vi(self, cap: str):
+        self.kho.them_don_vi(cap)
         self.lam_moi()
-        self.bao("Đã thêm trung đội mới – bấm đúp để đổi tên")
+        self.bao(f"Đã thêm {dm.CAP_DON_VI[cap].lower()} mới – bấm đúp vào tên để sửa")
 
     def sao_luu(self):
         thu_muc = thu_muc_du_lieu() / "sao-luu"

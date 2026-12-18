@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-PHIEN_BAN_LUOC_DO = 1
+PHIEN_BAN_LUOC_DO = 2
 
 LUOC_DO = """
 CREATE TABLE IF NOT EXISTS thong_tin (
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS don_vi (
     id INTEGER PRIMARY KEY,
     ten TEXT NOT NULL,
     ky_hieu TEXT NOT NULL,
-    cap TEXT NOT NULL,                -- dai_doi | ban_chi_huy | trung_doi
+    cap TEXT NOT NULL,                -- dai_doi | ban_chi_huy | trung_doi | tieu_doi
     cha_id INTEGER REFERENCES don_vi(id),
     thu_tu INTEGER NOT NULL DEFAULT 0
 );
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS quan_nhan (
     chuc_vu TEXT NOT NULL DEFAULT '',
     doi_tuong TEXT NOT NULL,
     don_vi_id INTEGER NOT NULL REFERENCES don_vi(id),
+    tieu_doi TEXT,                    -- tiểu đội trong trung đội: a1, a2, a3 (có thể trống)
     ngay_sinh TEXT,
     ngay_nhap_ngu TEXT,
     que_quan TEXT,
@@ -100,9 +101,18 @@ def mo(duong_dan: Path | str) -> sqlite3.Connection:
     ket_noi.execute("PRAGMA foreign_keys = ON")
     ket_noi.execute("PRAGMA journal_mode = WAL")
     ket_noi.executescript(LUOC_DO)
+    _nang_cap(ket_noi)
     ket_noi.execute(
-        "INSERT OR IGNORE INTO thong_tin(khoa, gia_tri) VALUES ('phien_ban_luoc_do', ?)",
+        "INSERT INTO thong_tin(khoa, gia_tri) VALUES ('phien_ban_luoc_do', ?) "
+        "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri",
         (str(PHIEN_BAN_LUOC_DO),),
     )
     ket_noi.commit()
     return ket_noi
+
+
+def _nang_cap(ket_noi: sqlite3.Connection) -> None:
+    """Nâng cấp CSDL tạo bởi phiên bản cũ, giữ nguyên dữ liệu."""
+    cot = {h[1] for h in ket_noi.execute("PRAGMA table_info(quan_nhan)")}
+    if "tieu_doi" not in cot:  # lược đồ 1 → 2
+        ket_noi.execute("ALTER TABLE quan_nhan ADD COLUMN tieu_doi TEXT")

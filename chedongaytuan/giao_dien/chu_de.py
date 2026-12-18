@@ -82,6 +82,7 @@ def phong_so(co: float = 36) -> QFont:
 
 
 M = Mau
+_BT = (thu_muc_tai_nguyen() / "bieu_tuong").as_posix()  # biểu tượng SVG nhúng (mũi tên)
 QSS = f"""
 * {{
     color: {M.CHU};
@@ -114,10 +115,7 @@ QComboBox::drop-down, QDateEdit::drop-down {{
     border: none; width: 26px;
 }}
 QComboBox::down-arrow, QDateEdit::down-arrow {{
-    image: none; width: 0; height: 0;
-    border-left: 5px solid transparent; border-right: 5px solid transparent;
-    border-top: 6px solid {M.VANG};
-    margin-right: 8px;
+    image: url("{_BT}/mui_ten_xuong.svg"); width: 10px; height: 6px; margin-right: 8px;
 }}
 QComboBox QAbstractItemView {{
     background: {M.NEN_NOI}; border: 1px solid {M.VANG_TOI};
@@ -160,6 +158,13 @@ QHeaderView::section {{
     padding: 9px 10px;
 }}
 QTableCornerButton::section {{ background: {M.NEN_SAU}; border: none; }}
+QHeaderView::section:hover {{ color: {M.CHU}; }}
+QHeaderView::down-arrow {{
+    image: url("{_BT}/mui_ten_xuong.svg"); width: 9px; height: 6px; subcontrol-position: center right; right: 8px;
+}}
+QHeaderView::up-arrow {{
+    image: url("{_BT}/mui_ten_len.svg"); width: 9px; height: 6px; subcontrol-position: center right; right: 8px;
+}}
 
 /* ---------- thanh cuộn: mảnh, góc vuông ---------- */
 QScrollBar:vertical {{ background: transparent; width: 8px; margin: 0; }}
