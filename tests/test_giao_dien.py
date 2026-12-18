@@ -36,6 +36,16 @@ def test_mo_tat_ca_man_hinh(kho):
     truoc = mh.bang.item(10, 3).data(0x0100)
     mh.bam_o(10, 3)
     assert mh.bang.item(10, 3).data(0x0100) != truoc
+    # Treo quốc kỳ: liệt kê nhưng đại đội không thực hiện, bấm không đổi
+    assert mh.bang.item(0, 3).data(0x0100) == "khong_ap_dung"
+    mh.bam_o(0, 3)
+    assert mh.bang.item(0, 3).data(0x0100) == "khong_ap_dung"
+    # chuyển mùa từ thanh trên cùng
+    mua = kho.mua_hien_tai()
+    cs.chip_mua.bam.emit()
+    assert kho.mua_hien_tai() != mua
+    cs.chip_mua.bam.emit()
+    assert kho.mua_hien_tai() == mua
     # sắp xếp danh sách quân nhân theo chức vụ: ct đứng đầu
     qn = cs.man_hinh[1]
     cs.mo(1, hieu_ung=False)

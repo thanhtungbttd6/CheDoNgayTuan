@@ -125,8 +125,13 @@ class BaoCaoCheDoNgay(MauBaoCao):
         ket_qua = kho.ket_qua(tu, den)
         hang = []
         khac_phuc: list[str] = []
+        khong_th: list[str] = []
         for i, cd in enumerate(kho.danh_sach_che_do("ngay"), 1):
             gio = "; ".join(f"{k['bat_dau']}–{k['ket_thuc']}" for k in cd["khung_gio"])
+            if not cd["dai_doi_thuc_hien"]:
+                hang.append([i, cd["ten"] + " (*)", gio, *["–"] * len(don_vi), "–"])
+                khong_th.append(f"(*) {cd['ten']}: {cd['chu_thich'] or 'đại đội không thực hiện'}")
+                continue
             o = []
             tat_ca: list[str] = []
             for dv in don_vi:
@@ -146,7 +151,7 @@ class BaoCaoCheDoNgay(MauBaoCao):
             hang.append([i, cd["ten"], gio, *o, f"{ht / dg:.0%}" if dg else "–"])
         cot = ["TT", "Chế độ", "Thời gian", *[dv["ten"] for dv in don_vi], "Tỷ lệ HT"]
         return self._bang(kho, ts, "KẾT QUẢ THỰC HIỆN CHẾ ĐỘ TRONG NGÀY", cot, hang,
-                          ghi_chu=["Nội dung cần khắc phục: " + ("; ".join(khac_phuc[:30]) if khac_phuc else "không")])
+                          ghi_chu=khong_th + ["Nội dung cần khắc phục: " + ("; ".join(khac_phuc[:30]) if khac_phuc else "không")])
 
 
 class BaoCaoCheDoTuan(MauBaoCao):

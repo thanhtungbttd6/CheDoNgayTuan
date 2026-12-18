@@ -87,3 +87,19 @@ def test_lap_ban_chot_va_nhac_chot():
     nhac = lap_nhac_viec(datetime(2026, 12, 2, 21, 30), [], dv, {}, [], [], da_chot_quan_so=False)
     assert any(m.tieu_de == "Chưa chốt quân số hôm nay" and m.muc_do == "canh_bao" for m in nhac)
     assert not lap_nhac_viec(datetime(2026, 12, 2, 21, 30), [], dv, {}, [], [], da_chot_quan_so=True)
+
+
+def test_doc_khung_gio_nhieu_dong_va_dau_cham():
+    assert doc_khung_gio("05.00 - 05.20\n11:30–13:45 Nghỉ trưa") == [("05:00", "05:20", ""), ("11:30", "13:45", "Nghỉ trưa")]
+
+
+def test_nhac_viec_bo_qua_che_do_dai_doi_khong_thuc_hien():
+    cd = [{"id": 1, "ten": "Treo quốc kỳ", "dai_doi_thuc_hien": 0, "khung_gio": [{"bat_dau": "05:00", "ket_thuc": "05:05"}]}]
+    dv = [{"id": 1, "ky_hieu": "b1"}]
+    assert not lap_nhac_viec(datetime(2026, 12, 2, 9, 0), cd, dv, {}, [], [])
+
+
+def test_mua_theo_thang():
+    from chedongaytuan.nghiep_vu.che_do_mac_dinh import mua_theo_thang
+    assert mua_theo_thang(4) == mua_theo_thang(10) == "nong"
+    assert mua_theo_thang(11) == mua_theo_thang(3) == "lanh"

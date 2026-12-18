@@ -59,7 +59,9 @@ class DongThoiGian(QWidget):
         bay_gio_m = self.bay_gio.hour * 60 + self.bay_gio.minute
         for i, cd in enumerate(self.che_do):
             y = self.DAU + i * self.CAO_LAN
-            dang = any(khung_dang_dien_ra(k["bat_dau"], k["ket_thuc"], self.bay_gio.time()) for k in cd["khung_gio"])
+            thuc_hien = bool(cd.get("dai_doi_thuc_hien", 1))
+            dang = thuc_hien and any(khung_dang_dien_ra(k["bat_dau"], k["ket_thuc"], self.bay_gio.time())
+                                     for k in cd["khung_gio"])
             if dang:
                 p.fillRect(QRectF(0, y + 1, w, self.CAO_LAN - 2), Q(Mau.VANG, 16))
                 p.fillRect(QRectF(0, y + 6, 3, self.CAO_LAN - 12), Q(Mau.VANG))
@@ -69,8 +71,9 @@ class DongThoiGian(QWidget):
             p.setPen(Q(Mau.VANG if dang else Mau.CHU_MO))
             p.drawText(QRectF(12, y, 30, self.CAO_LAN), Qt.AlignmentFlag.AlignVCenter, f"{i + 1:02d}")
             p.setFont(phong(co=14, dam=QFont.Weight.DemiBold if dang else QFont.Weight.Medium))
-            p.setPen(Q(Mau.CHU if dang else Mau.CHU_PHU))
-            p.drawText(QRectF(42, y, self.TRAI - 50, self.CAO_LAN), Qt.AlignmentFlag.AlignVCenter, cd["ten"])
+            p.setPen(Q(Mau.CHU if dang else (Mau.CHU_PHU if thuc_hien else Mau.CHU_MO)))
+            p.drawText(QRectF(42, y, self.TRAI - 50, self.CAO_LAN), Qt.AlignmentFlag.AlignVCenter,
+                       p.fontMetrics().elidedText(cd["ten"], Qt.TextElideMode.ElideRight, int(self.TRAI - 50)))
             for k in cd["khung_gio"]:
                 bd, kt = phut(k["bat_dau"]), phut(k["ket_thuc"])
                 doan = [(bd, kt)] if kt > bd else [(bd, self.KET_THUC), (self.BAT_DAU, kt)]
@@ -80,13 +83,16 @@ class DongThoiGian(QWidget):
                         continue
                     r = QRectF(self._x(a), y + 7, max(6.0, self._x(b) - self._x(a)), self.CAO_LAN - 14)
                     qua = b <= bay_gio_m
-                    mau = Mau.VANG if dang else (Mau.REU if qua else Mau.THEP)
+                    mau = Mau.VANG if dang else (Mau.REU if qua else Mau.THEP) if thuc_hien else Mau.CHU_MO
                     d = duong_vat(r, min(5.0, r.width() / 3), "tl br")
                     p.fillPath(d, Q(mau, 200 if dang else (110 if qua else 70)))
                     p.setPen(QPen(Q(mau), 1))
                     p.drawPath(d)
-            ht, dg, tong = self.tong_hop.get(cd["id"], (0, 0, 0))
             chip = QRectF(w - self.PHAI + 12, y + 4, self.PHAI - 16, self.CAO_LAN - 8)
+            if not thuc_hien:
+                ve_soc(p, chip.adjusted(2, 4, -2, -4), Q(Mau.VIEN_SANG, 150), 7, 1)
+                continue
+            ht, dg, tong = self.tong_hop.get(cd["id"]) or (0, 0, 0)
             if dg == 0:
                 ve_chip(p, chip, "—", Mau.CHU_MO)
             else:
@@ -199,7 +205,8 @@ class TheCheDoTuan(QWidget):
         p.drawPath(d)
         p.setFont(phong(PHONG_TIEU_DE, 11, QFont.Weight.Bold, gian=1.2))
         p.setPen(Q(Mau.VANG))
-        k = self.cd["khung_gio"][0] if self.cd["khung_gio"] else {"bat_dau": "", "ket_thuc": ""}
+        kg = self.cd["khung_gio"]
+        k = {"bat_dau": kg[0]["bat_dau"], "ket_thuc": kg[-1]["ket_thuc"]} if kg else {"bat_dau": "", "ket_thuc": ""}
         p.drawText(QRectF(16, 10, r.width() - 32, 18), Qt.AlignmentFlag.AlignVCenter,
                    f"{hoa(dm.THU[self.cd['thu'] or 0])} · {self.ngay:%d.%m} · {k['bat_dau']}–{k['ket_thuc']}")
         p.setFont(phong(PHONG_TIEU_DE, 16, QFont.Weight.DemiBold))
@@ -294,6 +301,9 @@ class ManHinhTongQuan(ManHinh):
         tong_hop = {}
         tat_ca = []
         for cd in che_do_ngay:
+            if not cd.get("dai_doi_thuc_hien", 1):
+                tong_hop[cd["id"]] = None
+                continue
             tt = [ket_qua.get((cd["id"], dv["id"]), {}).get("trang_thai", "chua_cap_nhat") for dv in don_vi]
             tat_ca += tt
             ht, dg = ti_le_hoan_thanh(tt)

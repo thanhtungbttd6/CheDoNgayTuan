@@ -13,6 +13,7 @@ from chedongaytuan.giao_dien.man_hinh.co_so import ManHinh, chieu_cao_vua, ngay_
 from chedongaytuan.giao_dien.thanh_phan import (BoChon, ChipTrangThai, KhungVat, NutLenh, UyQuyenTrangThai, hoa, nhan,
                                                 truong)
 from chedongaytuan.nghiep_vu import danh_muc as dm
+from chedongaytuan.nghiep_vu.che_do_mac_dinh import MUA
 from chedongaytuan.nghiep_vu.thong_ke import khung_dang_dien_ra, ti_le_hoan_thanh
 
 THU_NGAN = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
@@ -131,17 +132,30 @@ class ManHinhCheDoNgay(ManHinh):
                 khung_dang_dien_ra(k["bat_dau"], k["ket_thuc"], bay_gio.time()) for k in cd["khung_gio"])
             self.bang.setItem(r, 0, o_bang(f"{r + 1:02d}", Mau.VANG if dang else Mau.CHU_MO,
                                            phong(PHONG_TIEU_DE, 13, QFont.Weight.Bold)))
-            o_ten = o_bang(("▶  " if dang else "") + cd["ten"], Mau.VANG if dang else Mau.CHU,
+            thuc_hien = bool(cd.get("dai_doi_thuc_hien", 1))
+            o_ten = o_bang(("▶  " if dang and thuc_hien else "") + cd["ten"] + ("" if thuc_hien else "  ·  không thực hiện"),
+                           Mau.VANG if dang and thuc_hien else (Mau.CHU if thuc_hien else Mau.CHU_MO),
                            phong(co=15, dam=QFont.Weight.DemiBold))
-            o_ten.setToolTip(cd["ten"])
+            o_ten.setToolTip(cd["ten"] + ("" if thuc_hien else f"\n{cd.get('chu_thich') or 'Đại đội không thực hiện'}"))
             self.bang.setItem(r, 1, o_ten)
             gio = "  ".join(f"{k['bat_dau']}–{k['ket_thuc']}" for k in cd["khung_gio"])
             if self.LOAI == "tuan":
                 gio = f"{THU_NGAN[cd['thu'] or 0]} {self.ngay_cua(cd):%d.%m} · {cd['khung_gio'][0]['bat_dau'] if cd['khung_gio'] else ''}"
+            elif len(cd["khung_gio"]) > 1:
+                k0 = cd["khung_gio"][0]
+                gio = f"{k0['bat_dau']}–{k0['ket_thuc']}  +{len(cd['khung_gio']) - 1}"
             o = o_bang(gio, Mau.CHU_PHU, phong(PHONG_TIEU_DE, 12.5))
-            o.setToolTip((f"{dm.THU[cd['thu'] or 0]} {self.ngay_cua(cd):%d/%m/%Y}\n" if self.LOAI == "tuan" else "") + "\n".join(f"{k['bat_dau']}–{k['ket_thuc']}  {k['ghi_chu']}" for k in cd["khung_gio"]))
+            o.setToolTip(f"{MUA[self.kho.mua_hien_tai()]}\n" + (f"{dm.THU[cd['thu'] or 0]} {self.ngay_cua(cd):%d/%m/%Y}\n" if self.LOAI == "tuan" else "") + "\n".join(f"{k['bat_dau']}–{k['ket_thuc']}  {k['ghi_chu']}" for k in cd["khung_gio"]))
             self.bang.setItem(r, 2, o)
             tt_hang = []
+            if not thuc_hien:
+                for c in range(len(self.don_vi)):
+                    it = o_bang("")
+                    it.setData(Qt.ItemDataRole.UserRole, "khong_ap_dung")
+                    it.setToolTip(cd.get("chu_thich") or "Đại đội không thực hiện")
+                    self.bang.setItem(r, 3 + c, it)
+                self.bang.setItem(r, 3 + len(self.don_vi), o_bang("—", Mau.CHU_MO, phong(PHONG_TIEU_DE, 14)))
+                continue
             for c, dv in enumerate(self.don_vi):
                 tt = self.ket_qua.get((self.ngay_cua(cd).isoformat(), cd["id"], dv["id"]), {}).get("trang_thai", "chua_cap_nhat")
                 tt_hang.append(tt)
@@ -161,6 +175,8 @@ class ManHinhCheDoNgay(ManHinh):
             f"<b style='color:{Mau.CHU_MO}'>{chua}</b> ô chưa cập nhật  ·  tỷ lệ "
             f"<b style='color:{Mau.VANG}'>{(ht / dg if dg else 0):.0%}</b>")
         r, c = max(0, self.bang.currentRow()), max(3, self.bang.currentColumn())
+        if r < len(self.che_do) and not self.che_do[r].get("dai_doi_thuc_hien", 1):
+            r = next((i for i, cd in enumerate(self.che_do) if cd.get("dai_doi_thuc_hien", 1)), r)
         if self.che_do and self.don_vi:
             self.bang.setCurrentCell(r, c)
             self.chon_o(r, c)
@@ -170,6 +186,8 @@ class ManHinhCheDoNgay(ManHinh):
         if r < 0 or not (3 <= c < 3 + len(self.don_vi)):
             return None
         cd, dv = self.che_do[r], self.don_vi[c - 3]
+        if not cd.get("dai_doi_thuc_hien", 1):
+            return None
         kq = self.ket_qua.get((self.ngay_cua(cd).isoformat(), cd["id"], dv["id"]), {})
         return cd, dv, kq
 
@@ -186,14 +204,21 @@ class ManHinhCheDoNgay(ManHinh):
         self.bang.setCurrentCell(r, c)
 
     def chon_o(self, r: int, c: int):
+        if 0 <= r < len(self.che_do) and not self.che_do[r].get("dai_doi_thuc_hien", 1):
+            cd = self.che_do[r]
+            self.nhan_dv.setText("ĐẠI ĐỘI KHÔNG THỰC HIỆN")
+            self.nhan_cd.setText(hoa(cd["ten"]))
+            self.nhan_gio.setText(f"{cd.get('chu_thich') or ''}\n{cd['mo_ta']}".strip())
+            self.nhan_cap_nhat.setText("Không ghi kết quả cho chế độ này")
+            return
         o = self._o(r, c)
         if not o:
             return
         cd, dv, kq = o
         self.nhan_dv.setText(f"{dv['ky_hieu']}  ·  {hoa(dv['ten'])}")
         self.nhan_cd.setText(hoa(cd["ten"]))
-        self.nhan_gio.setText(" · ".join(f"{k['bat_dau']}–{k['ket_thuc']}" + (f" {k['ghi_chu']}" if k["ghi_chu"] else "")
-                                         for k in cd["khung_gio"]) + f"\n{cd['mo_ta']}")
+        self.nhan_gio.setText("\n".join(f"{k['bat_dau']}–{k['ket_thuc']}" + (f"  {k['ghi_chu']}" if k["ghi_chu"] else "")
+                                         for k in cd["khung_gio"]) + f"\n\n{cd['mo_ta']}")
         tt = kq.get("trang_thai", "chua_cap_nhat")
         self.chon_tt.chon = {"hoan_thanh": 0, "chua_hoan_thanh": 1, "khong_thuc_hien": 2}.get(tt, 0)
         self.chon_tt.update()

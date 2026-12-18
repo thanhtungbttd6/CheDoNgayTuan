@@ -42,7 +42,7 @@ Dữ liệu mặc định ở `du-lieu/` tại gốc dự án; đặt `CDNT_THU_
 
 | Thư mục | Vai trò | Được phụ thuộc vào |
 |---|---|---|
-| `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định, thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
+| `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định (giờ mùa nóng / mùa lạnh), thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
 | `chedongaytuan/du_lieu` | SQLite (`csdl.py` lược đồ), `kho.py` mọi truy vấn, `du_lieu_mau.py` | nghiep_vu |
 | `chedongaytuan/bao_cao` | Mẫu báo cáo → `BangBaoCao` → `excel.py` / `word.py` | du_lieu, nghiep_vu |
 | `chedongaytuan/cong_cu` | Công cụ phát triển chạy bằng `python -m` (chụp giao diện) | tất cả |
@@ -82,4 +82,4 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
 ## 8. Chưa làm (đừng giả định đã có)
 
 Biểu mẫu báo cáo chính thức (đang chờ đơn vị gửi), nhiều tài khoản / phân quyền, biểu đồ, nhập danh sách từ Excel,
-thời gian biểu mùa đông / mùa hè, nhật ký thay đổi, in trực tiếp, đóng gói .exe. Xem `docs/03-ke-hoach.md`.
+nhật ký thay đổi, in trực tiếp, đóng gói .exe. Xem `docs/03-ke-hoach.md`.

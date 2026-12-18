@@ -7,7 +7,9 @@ Chủ nhiệm dự án chỉ đạo **rút gọn**: làm **một phần mềm c�
 - Bỏ đồng bộ qua mạng LAN giữa các máy và bỏ mô hình 3 cấp Trung đội – Đại đội – Tiểu đoàn.
 - Dữ liệu của ban chỉ huy và các trung đội do đại đội nhập và tổng hợp luôn.
 - Báo cáo lên cấp trên bằng cách **xuất file Excel / Word** từ dữ liệu đã nhập. Biểu mẫu chính thức đơn vị sẽ gửi sau.
-- Chế độ: **11 chế độ trong ngày, 3 chế độ trong tuần** theo Điều lệnh quản lý bộ đội; giờ giấc tinh chỉnh sau.
+- Chế độ: **11 chế độ trong ngày, 3 chế độ trong tuần** theo Điều lệnh quản lý bộ đội (danh sách theo bài trên Cổng
+  TTĐT Chính phủ 27/02/2024); giờ theo thời gian biểu mùa nóng / mùa lạnh của đơn vị, sửa được. Treo quốc kỳ: đại đội
+  không thực hiện nhưng vẫn liệt kê, có chú thích.
 - Chuyển sang Python (PySide6) cho dễ phát triển; làm lại toàn bộ giao diện.
 
 Các mục 1–4 bên dưới là phân tích của bản trước, giữ lại làm cơ sở; phần nói về đồng bộ LAN, giao việc giữa

@@ -112,7 +112,7 @@ def lap_nhac_viec(
     luc = bay_gio.time()
     for cd in che_do_ngay:
         khung = cd["khung_gio"]
-        if not khung:
+        if not khung or not cd.get("dai_doi_thuc_hien", 1):
             continue
         cuoi = khung[-1]
         if not da_qua_gio(cuoi["ket_thuc"], luc, cuoi["bat_dau"]):
@@ -176,13 +176,13 @@ def so_lieu_chot(ban: Mapping) -> tuple:
             tuple(sorted((v["quan_nhan_id"], v["ly_do"]) for v in ban["danh_sach_vang"])))
 
 
-_KHUNG = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})\s*(.*)$")
+_KHUNG = re.compile(r"^\s*(\d{1,2})[:.h](\d{2})\s*[-–]\s*(\d{1,2})[:.h](\d{2})\s*(.*)$")
 
 
 def doc_khung_gio(van_ban: str) -> list[tuple[str, str, str]]:
     """Đọc chuỗi kiểu "06:15–06:45 Ăn sáng; 11:00–11:30 Ăn trưa" thành danh sách khung giờ."""
     ket_qua = []
-    for phan in van_ban.split(";"):
+    for phan in re.split(r"[;\n]", van_ban):
         if not phan.strip():
             continue
         m = _KHUNG.match(phan)
