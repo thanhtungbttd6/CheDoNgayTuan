@@ -87,3 +87,8 @@ def nhan(bang: dict[str, str], ma: str | None) -> str:
     if ma is None:
         return ""
     return bang.get(ma, ma)
+
+
+def ky_hieu_day_du(ky_hieu_don_vi: str, tieu_doi: str | None = None) -> str:
+    """Ký hiệu đơn vị viết đơn vị nhỏ trước, lớn sau: "a1 b2"; không có tiểu đội thì giữ nguyên ("a.ĐL")."""
+    return f"{tieu_doi} {ky_hieu_don_vi}" if tieu_doi else ky_hieu_don_vi

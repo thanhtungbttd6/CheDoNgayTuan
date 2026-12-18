@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 
 from chedongaytuan.du_lieu import csdl
-from chedongaytuan.nghiep_vu import bao_mat, che_do_mac_dinh, danh_muc
+from chedongaytuan.nghiep_vu import bao_mat, che_do_mac_dinh, danh_muc, thong_ke
 
 
 def _dict(hang: sqlite3.Row | None) -> dict | None:
@@ -182,7 +183,7 @@ class Kho:
 
     # ---------------------------------------------------------------- vắng mặt
     def danh_sach_vang(self, ngay: date | None = None) -> list[dict]:
-        sql = ("SELECT v.*, q.ho_ten, q.cap_bac, q.don_vi_id, d.ky_hieu AS ky_hieu_don_vi FROM vang_mat v "
+        sql = ("SELECT v.*, q.ho_ten, q.cap_bac, q.don_vi_id, q.tieu_doi, d.ky_hieu AS ky_hieu_don_vi FROM vang_mat v "
                "JOIN quan_nhan q ON q.id = v.quan_nhan_id JOIN don_vi d ON d.id = q.don_vi_id")
         tham_so: list = []
         if ngay:
@@ -203,6 +204,52 @@ class Kho:
     def xoa_vang(self, vang_id: int) -> None:
         with self.db:
             self.db.execute("DELETE FROM vang_mat WHERE id = ?", (vang_id,))
+
+    # ---------------------------------------------------------------- chốt quân số
+    def lap_ban_chot(self, ngay: date) -> dict:
+        """Số liệu quân số của ngày tính từ dữ liệu hiện tại (chưa lưu)."""
+        return thong_ke.lap_ban_chot(ngay, self.don_vi_con(), self.danh_sach_quan_nhan(), self.danh_sach_vang())
+
+    def chot_quan_so(self, ngay: date, luc: datetime | None = None) -> dict:
+        """Chốt (hoặc chốt lại) quân số của ngày: lưu nguyên số liệu hiện tại làm cơ sở lưu trữ."""
+        ban = self.lap_ban_chot(ngay)
+        ban["nguoi_chot"] = (self.nguoi_dung or {}).get("ho_ten", "")
+        ban["chot_luc"] = (luc or datetime.now()).isoformat(timespec="seconds")
+        with self.db:
+            self.db.execute(
+                """INSERT INTO chot_quan_so(ngay, tong, co_mat, vang, chi_tiet, nguoi_chot, chot_luc)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(ngay) DO UPDATE SET tong = excluded.tong, co_mat = excluded.co_mat,
+                       vang = excluded.vang, chi_tiet = excluded.chi_tiet, nguoi_chot = excluded.nguoi_chot,
+                       chot_luc = excluded.chot_luc""",
+                (ban["ngay"], ban["tong"], ban["co_mat"], ban["vang"],
+                 json.dumps({k: ban[k] for k in ("theo_ly_do", "don_vi", "danh_sach_vang")}, ensure_ascii=False),
+                 ban["nguoi_chot"], ban["chot_luc"]))
+        return ban
+
+    def lay_chot(self, ngay: date) -> dict | None:
+        hang = self.db.execute("SELECT * FROM chot_quan_so WHERE ngay = ?", (ngay.isoformat(),)).fetchone()
+        if hang is None:
+            return None
+        ban = dict(hang)
+        ban.update(json.loads(ban.pop("chi_tiet")))
+        return ban
+
+    def danh_sach_chot(self, tu_ngay: date | None = None, den_ngay: date | None = None) -> list[dict]:
+        """Các ngày đã chốt (mới nhất trước), chỉ phần tổng – không kèm chi tiết."""
+        sql = "SELECT ngay, tong, co_mat, vang, nguoi_chot, chot_luc FROM chot_quan_so WHERE 1 = 1"
+        tham_so: list = []
+        if tu_ngay:
+            sql += " AND ngay >= ?"
+            tham_so.append(tu_ngay.isoformat())
+        if den_ngay:
+            sql += " AND ngay <= ?"
+            tham_so.append(den_ngay.isoformat())
+        return [dict(h) for h in self.db.execute(sql + " ORDER BY ngay DESC", tham_so)]
+
+    def huy_chot(self, ngay: date) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM chot_quan_so WHERE ngay = ?", (ngay.isoformat(),))
 
     # ---------------------------------------------------------------- tài khoản
     def co_tai_khoan(self) -> bool:

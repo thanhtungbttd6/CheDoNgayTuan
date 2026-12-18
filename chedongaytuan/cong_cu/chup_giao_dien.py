@@ -55,6 +55,7 @@ def main() -> int:
     for mh in cs.man_hinh:
         if hasattr(mh, "bay_gio_co_dinh"):
             mh.bay_gio_co_dinh = bay_gio
+    cs.cot_trai.theo_chuot = False
     cs.resize(1600, 1000)
     cs.show()
     cs.cap_nhat_thanh_tren()
@@ -64,6 +65,13 @@ def main() -> int:
         QTest.qWait(1100)
         cs.grab().save(str(ra / f"{t}.png"))
         print("đã chụp", t)
+    # cột chức năng khi lia chuột vào (mở rộng đè lên nội dung)
+    cs.mo(1, hieu_ung=False)
+    cs.cot_trai.mo_rong_co_dinh = True
+    cs.cot_trai.dat_mo(True, hieu_ung=False)
+    QTest.qWait(400)
+    cs.grab().save(str(ra / "08-cot-chuc-nang-mo-rong.png"))
+    print("đã chụp 08-cot-chuc-nang-mo-rong")
     cs.close()
     kho.dong()
     app.quit()

@@ -85,3 +85,57 @@ def test_nang_cap_csdl_cu_giu_du_lieu(tmp_path):
     hang = moi.execute("SELECT ho_ten, tieu_doi FROM quan_nhan").fetchone()
     assert tuple(hang) == ("Quân nhân A", None)
     moi.close()
+
+
+def test_chot_quan_so_luu_nguyen_ven(kho):
+    kho.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
+    dv = kho.don_vi_con()
+    b1, b2 = dv[1]["id"], dv[2]["id"]
+    a = kho.luu_quan_nhan({"ho_ten": "Chiến sĩ B1-01", "cap_bac": "Binh nhì", "chuc_vu": "cs", "doi_tuong": "hsq_bs",
+                           "don_vi_id": b1, "tieu_doi": "a1", "dang_vien": 0, "trang_thai": "dang_cong_tac"})
+    kho.luu_quan_nhan({"ho_ten": "Chiến sĩ B1-02", "cap_bac": "Binh nhì", "chuc_vu": "cs", "doi_tuong": "hsq_bs",
+                       "don_vi_id": b1, "dang_vien": 0, "trang_thai": "dang_cong_tac"})
+    ngay = date(2026, 12, 1)
+    kho.them_vang(a, "phep", ngay, date(2026, 12, 3))
+    ban = kho.chot_quan_so(ngay)
+    assert (ban["tong"], ban["co_mat"], ban["vang"]) == (2, 1, 1)
+
+    # sau khi chốt, chuyển quân nhân sang b2: bản chốt vẫn giữ như lúc chốt
+    q = kho.lay_quan_nhan(a)
+    q["don_vi_id"] = b2
+    kho.luu_quan_nhan(q)
+    da_chot = kho.lay_chot(ngay)
+    theo = {d["don_vi_id"]: d for d in da_chot["don_vi"]}
+    assert theo[b1]["tong"] == 2 and theo[b1]["vang"] == 1 and theo[b2]["tong"] == 0
+    assert da_chot["danh_sach_vang"][0]["ho_ten"] == "Chiến sĩ B1-01"
+    assert da_chot["danh_sach_vang"][0]["tieu_doi"] == "a1"
+
+    # chốt lại thì ghi đè, mỗi ngày một bản; sổ chốt xếp ngày mới trước
+    kho.chot_quan_so(ngay)
+    kho.chot_quan_so(date(2026, 12, 2))
+    assert [c["ngay"] for c in kho.danh_sach_chot()] == ["2026-12-02", "2026-12-01"]
+    assert kho.lay_chot(ngay)["don_vi"][2]["tong"] == 1  # b2 có 1 người sau khi chốt lại
+    kho.huy_chot(ngay)
+    assert kho.lay_chot(ngay) is None
+
+
+def test_du_lieu_mau_co_so_chot(kho):
+    hom_nay = date(2026, 12, 18)
+    du_lieu_mau.nap(kho, hom_nay)
+    ds = kho.danh_sach_chot()
+    assert len(ds) == 14 and ds[0]["ngay"] == "2026-12-17"
+    assert kho.lay_chot(hom_nay) is None
+    assert all(c["tong"] == 101 for c in ds)
+
+
+def test_nang_cap_csdl_v2_them_bang_chot(tmp_path):
+    duong = tmp_path / "v2.db"
+    db = sqlite3.connect(duong)
+    db.executescript(csdl.LUOC_DO.split("-- Chốt quân số theo ngày")[0])
+    db.execute("INSERT INTO don_vi(ten, ky_hieu, cap) VALUES ('Đại đội 1', 'c1', 'dai_doi')")
+    db.commit()
+    db.close()
+    moi = csdl.mo(duong)
+    assert moi.execute("SELECT COUNT(*) FROM chot_quan_so").fetchone()[0] == 0
+    assert moi.execute("SELECT ten FROM don_vi").fetchone()[0] == "Đại đội 1"
+    moi.close()

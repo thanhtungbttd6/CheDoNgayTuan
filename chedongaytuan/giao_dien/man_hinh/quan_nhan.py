@@ -55,20 +55,17 @@ class ManHinhQuanNhan(ManHinh):
         hang = QHBoxLayout()
         hang.setSpacing(16)
         self.khung_ds = KhungVat("Danh sách")
-        self.bang = tao_bang(["Họ và tên", "Cấp bậc", "Chức vụ", "Đơn vị", "Đối tượng", "Năm sinh", "Nhập ngũ",
-                              "Đảng viên"], [0, 110, 80, 120, 86, 86, 90, 86], 38)
-        self.bang.horizontalHeader().setMinimumSectionSize(60)
-        self.bang.horizontalHeader().setSortIndicatorShown(True)
-        self.bang.horizontalHeader().setSectionsClickable(True)
-        self.bang.horizontalHeader().setToolTip("Bấm vào tiêu đề cột để sắp xếp; bấm lần nữa để đảo chiều")
-        self.bang.setSortingEnabled(True)
+        self.bang = tao_bang(["Họ và tên", "Cấp bậc", "Chức vụ", "Đơn vị", "Đối tượng", "Năm sinh", "Nhập ngũ"],
+                             [0, 118, 92, 110, 106, 102, 106], 38, sap_xep=True)
+        self.bang.horizontalHeader().setMinimumSectionSize(72)
+        self.bang.setMinimumWidth(560)
         self.bang.sortByColumn(3, Qt.SortOrder.AscendingOrder)
         self.bang.itemSelectionChanged.connect(self.chon_hang)
         self.khung_ds.noi_dung.addWidget(self.bang)
         hang.addWidget(self.khung_ds, 1)
 
         self.khung_hs = KhungVat("Hồ sơ", nhan_manh=True)
-        self.khung_hs.setFixedWidth(400)
+        self.khung_hs.setFixedWidth(380)
         self.nhan_ma = nhan("", phong(co=13), Mau.VANG)
         self.khung_hs.thanh_tieu_de.addWidget(self.nhan_ma)
         f = self.khung_hs.noi_dung
@@ -133,15 +130,16 @@ class ManHinhQuanNhan(ManHinh):
         for d in self._don_vi:
             self.o_don_vi.addItem(d["ten"], d["id"])
         self.nap_bang()
-        if self.bang.rowCount():
-            self.bang.selectRow(0)
-        else:
+        if not self.bang.rowCount():
             self.them_moi()
+        elif not self.bang.selectedItems():
+            self.bang.selectRow(0)
 
     def nap_bang(self):
         don_vi_id = self._don_vi[self.bo_loc.chon - 1]["id"] if self.bo_loc.chon > 0 and self._don_vi else None
         ds = self.kho.danh_sach_quan_nhan(don_vi_id, self.o_tim.text().strip())
         cot_sap, chieu = self.bang.horizontalHeader().sortIndicatorSection(), self.bang.horizontalHeader().sortIndicatorOrder()
+        self.bang.blockSignals(True)
         self.bang.setSortingEnabled(False)
         self.bang.setRowCount(len(ds))
         dam = phong(co=14, dam=QFont.Weight.DemiBold)
@@ -161,9 +159,9 @@ class ManHinhQuanNhan(ManHinh):
                           khoa_sap_xep=f"{thu_tu_cv.get(q['chuc_vu'], 99):02d}|{phu}")
             o_cv.setToolTip(dm.CHUC_VU.get(q["chuc_vu"], q["chuc_vu"]))
             self.bang.setItem(r, 2, o_cv)
-            don_vi = q["ky_hieu_don_vi"] + (f" · {q['tieu_doi']}" if q["tieu_doi"] else "")
+            don_vi = dm.ky_hieu_day_du(q["ky_hieu_don_vi"], q["tieu_doi"])
             o_dv = o_bang(don_vi, Mau.VANG, phong(PHONG_TIEU_DE, 13, QFont.Weight.DemiBold), khoa_sap_xep=phu)
-            o_dv.setToolTip(q["ten_don_vi"] + (f", tiểu đội {q['tieu_doi'][1:]}" if q["tieu_doi"] else ""))
+            o_dv.setToolTip((f"Tiểu đội {q['tieu_doi'][1:]}, " if q["tieu_doi"] else "") + q["ten_don_vi"])
             self.bang.setItem(r, 3, o_dv)
             self.bang.setItem(r, 4, o_bang(dm.DOI_TUONG_VIET_TAT.get(q["doi_tuong"], ""), Mau.CHU_PHU, so,
                                            khoa_sap_xep=f"{thu_tu_dt.get(q['doi_tuong'], 9)}|{phu}"))
@@ -173,11 +171,34 @@ class ManHinhQuanNhan(ManHinh):
             self.bang.setItem(r, 6, o_bang(date.fromisoformat(q["ngay_nhap_ngu"]).strftime("%m/%Y") if q["ngay_nhap_ngu"] else "—",
                                            Mau.CHU_PHU if q["ngay_nhap_ngu"] else Mau.DO, so,
                                            khoa_sap_xep=f"{q['ngay_nhap_ngu'] or '0000'}|{phu}"))
-            self.bang.setItem(r, 7, o_bang("★" if q["dang_vien"] else "", Mau.DO,
-                                           khoa_sap_xep=f"{0 if q['dang_vien'] else 1}|{phu}"))
         self.bang.setSortingEnabled(True)
         self.bang.sortByColumn(cot_sap, chieu)
+        self.bang.blockSignals(False)
         self.dem.setText(f"{len(ds)} QUÂN NHÂN")
+        self._dong_bo_lua_chon()
+
+    def _dong_bo_lua_chon(self):
+        """Sau khi nạp lại / lọc danh sách: giữ dòng của hồ sơ đang mở; nếu hồ sơ đó không còn trong danh sách
+        thì mở dòng đầu. Luôn nạp lại ô nhập để không hiện nhầm thông tin của người khác."""
+        if self.dang_sua is None and not self.bang.selectedItems() and self.o_ho_ten.text():
+            return  # đang nhập hồ sơ mới: không chọn đè
+        hang = next((r for r in range(self.bang.rowCount())
+                     if self.bang.item(r, 0).data(Qt.ItemDataRole.UserRole + 1) == self.dang_sua), -1)
+        if hang < 0 and self.dang_sua is None:
+            return
+        if hang < 0:
+            hang = 0 if self.bang.rowCount() else -1
+        self.bang.blockSignals(True)
+        if hang >= 0:
+            self.bang.selectRow(hang)
+            self.bang.scrollToItem(self.bang.item(hang, 0))
+        else:
+            self.bang.clearSelection()
+        self.bang.blockSignals(False)
+        if hang >= 0:
+            self.chon_hang()
+        else:
+            self.hien(None)
 
     def chon_hang(self):
         hang = self.bang.currentRow()
@@ -236,8 +257,8 @@ class ManHinhQuanNhan(ManHinh):
             "dang_vien": int(self.o_dang.isChecked()), "trang_thai": self.o_trang_thai.currentData(),
             "ghi_chu": self.o_ghi_chu.toPlainText().strip() or None,
         })
-        self.nap_bang()
         self.dang_sua = qn_id
+        self.nap_bang()
         self.bao(f"Đã lưu hồ sơ {ho_ten}")
 
     def _chuc_vu(self) -> str:

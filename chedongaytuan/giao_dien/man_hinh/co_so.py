@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtCore import QDate, Qt
+from PySide6.QtCore import QDate, QPointF, QRect, Qt
+from PySide6.QtGui import QPainter, QPolygonF
 from PySide6.QtWidgets import (QAbstractItemView, QDateEdit, QHeaderView, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -61,8 +62,52 @@ def ngay_tu_o(o: QDateEdit) -> date:
     return o.date().toPython()
 
 
-def tao_bang(cot: list[str], do_rong: list[int] | None = None, cao_hang: int = 40) -> QTableWidget:
+class TieuDeSapXep(QHeaderView):
+    """Tiêu đề bảng có cặp mũi tên ▲▼ luôn hiện ở mọi cột: cột đang sắp xếp sáng vàng đúng chiều."""
+
+    def __init__(self, parent=None):
+        super().__init__(Qt.Orientation.Horizontal, parent)
+        self.setObjectName("tieuDeSapXep")
+        self.setSectionsClickable(True)
+        self.setSortIndicatorShown(True)
+        self.setMouseTracking(True)
+        self._re = -1
+
+    def mouseMoveEvent(self, e):
+        i = self.logicalIndexAt(e.position().toPoint())
+        if i != self._re:
+            self._re = i
+            self.viewport().update()
+        super().mouseMoveEvent(e)
+
+    def leaveEvent(self, e):
+        self._re = -1
+        self.viewport().update()
+        super().leaveEvent(e)
+
+    def paintSection(self, p: QPainter, rect: QRect, i: int) -> None:
+        p.save()
+        super().paintSection(p, rect, i)
+        p.restore()
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        x, cy = rect.right() - 15.0, rect.center().y() + 0.5
+        dang = self.sortIndicatorSection() == i
+        tang = self.sortIndicatorOrder() == Qt.SortOrder.AscendingOrder
+        mo = Mau.q(Mau.CHU_PHU if i == self._re else Mau.CHU_MO)
+        p.setBrush(Mau.q(Mau.VANG) if dang and tang else mo)
+        p.drawPolygon(QPolygonF([QPointF(x, cy - 2), QPointF(x + 8, cy - 2), QPointF(x + 4, cy - 7)]))
+        p.setBrush(Mau.q(Mau.VANG) if dang and not tang else mo)
+        p.drawPolygon(QPolygonF([QPointF(x, cy + 2), QPointF(x + 8, cy + 2), QPointF(x + 4, cy + 7)]))
+        p.restore()
+
+
+def tao_bang(cot: list[str], do_rong: list[int] | None = None, cao_hang: int = 40,
+             sap_xep: bool = False) -> QTableWidget:
     b = QTableWidget(0, len(cot))
+    if sap_xep:
+        b.setHorizontalHeader(TieuDeSapXep(b))
     b.setHorizontalHeaderLabels([c.upper() for c in cot])
     b.verticalHeader().setVisible(False)
     b.verticalHeader().setDefaultSectionSize(cao_hang)
@@ -77,6 +122,9 @@ def tao_bang(cot: list[str], do_rong: list[int] | None = None, cao_hang: int = 4
     tieu_de = b.horizontalHeader()
     tieu_de.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
     tieu_de.setHighlightSections(False)
+    if sap_xep:
+        b.setSortingEnabled(True)
+        tieu_de.setToolTip("Bấm vào tiêu đề cột để sắp xếp; bấm lần nữa để đảo chiều")
     if do_rong:
         for i, w in enumerate(do_rong):
             if w <= 0:

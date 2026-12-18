@@ -159,6 +159,8 @@ QHeaderView::section {{
 }}
 QTableCornerButton::section {{ background: {M.NEN_SAU}; border: none; }}
 QHeaderView::section:hover {{ color: {M.CHU}; }}
+QHeaderView#tieuDeSapXep::section {{ padding-right: 26px; }}
+QHeaderView#tieuDeSapXep::up-arrow, QHeaderView#tieuDeSapXep::down-arrow {{ image: none; width: 0px; height: 0px; }}
 QHeaderView::down-arrow {{
     image: url("{_BT}/mui_ten_xuong.svg"); width: 9px; height: 6px; subcontrol-position: center right; right: 8px;
 }}

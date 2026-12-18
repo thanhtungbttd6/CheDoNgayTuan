@@ -105,6 +105,7 @@ def lap_nhac_viec(
     ket_qua: Mapping[tuple[int, int], Mapping],
     vang_mat: Iterable[Mapping],
     quan_nhan: Iterable[Mapping],
+    da_chot_quan_so: bool | None = None,
 ) -> list[MucNhac]:
     """Danh sách việc cần nhắc tại thời điểm ``bay_gio`` (chế độ quá giờ chưa cập nhật, vắng chưa rõ ngày về...)."""
     ds: list[MucNhac] = []
@@ -133,7 +134,46 @@ def lap_nhac_viec(
     if thieu_tt:
         ds.append(MucNhac("thong_tin", f"{thieu_tt} hồ sơ thiếu ngày sinh / ngày nhập ngũ",
                           "Bổ sung ở màn hình Quân nhân"))
+    if da_chot_quan_so is False:
+        ds.append(MucNhac("canh_bao" if luc >= time(21, 0) else "thong_tin", "Chưa chốt quân số hôm nay",
+                          "Kiểm tra vắng mặt rồi bấm Chốt quân số ở màn hình Quân số"))
     return ds
+
+
+def lap_ban_chot(
+    ngay: date,
+    don_vi_con: list[Mapping],
+    quan_nhan: list[Mapping],
+    vang_mat: list[Mapping],
+) -> dict:
+    """Bản chốt quân số của một ngày: số liệu từng đơn vị và danh sách vắng, ghi lại nguyên văn để lưu trữ
+    (đơn vị, quân nhân có đổi về sau thì bản chốt cũ vẫn giữ đúng như lúc chốt)."""
+    tong, theo = tinh_quan_so(quan_nhan, vang_mat, ngay)
+    don_vi = []
+    for dv in don_vi_con:
+        qs = theo.get(dv["id"]) or QuanSo(dv["id"])
+        don_vi.append({"don_vi_id": dv["id"], "ten": dv["ten"], "ky_hieu": dv["ky_hieu"], "tong": qs.tong,
+                       "co_mat": qs.co_mat, "vang": qs.vang, "theo_ly_do": dict(qs.theo_ly_do)})
+    con = {q["id"]: q for q in quan_nhan if q.get("trang_thai", "dang_cong_tac") == "dang_cong_tac"}
+    da_ghi: set[int] = set()
+    vang = []
+    for v in vang_mat:
+        q = con.get(v["quan_nhan_id"])
+        if q is None or v["quan_nhan_id"] in da_ghi or not vang_trong_ngay(v, ngay):
+            continue
+        da_ghi.add(v["quan_nhan_id"])
+        vang.append({"quan_nhan_id": q["id"], "ho_ten": q["ho_ten"], "cap_bac": q.get("cap_bac", ""),
+                     "chuc_vu": q.get("chuc_vu", ""), "don_vi_id": q["don_vi_id"], "tieu_doi": q.get("tieu_doi"),
+                     "ly_do": v["ly_do"], "tu_ngay": v["tu_ngay"], "den_ngay": v.get("den_ngay"),
+                     "ghi_chu": v.get("ghi_chu") or ""})
+    return {"ngay": ngay.isoformat(), "tong": tong.tong, "co_mat": tong.co_mat, "vang": tong.vang,
+            "theo_ly_do": dict(tong.theo_ly_do), "don_vi": don_vi, "danh_sach_vang": vang}
+
+
+def so_lieu_chot(ban: Mapping) -> tuple:
+    """Phần số liệu dùng để so bản chốt với số hiện tại (bỏ qua thời điểm chốt, người chốt)."""
+    return (ban["tong"], ban["vang"], tuple((d["don_vi_id"], d["tong"], d["vang"]) for d in ban["don_vi"]),
+            tuple(sorted((v["quan_nhan_id"], v["ly_do"]) for v in ban["danh_sach_vang"])))
 
 
 _KHUNG = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})\s*(.*)$")
