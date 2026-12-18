@@ -1,20 +1,25 @@
-# Build
-bin/
-obj/
-publish/
-artifacts/
-*.user
-*.suo
-.vs/
-.vscode/
-.idea/
-TestResults/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+*.spec.bak
+
+# Ảnh chụp giao diện tạm
+anh-giao-dien/
 
 # Dữ liệu chạy thử – KHÔNG đưa dữ liệu quân nhân lên git
+du-lieu/
 *.db
 *.db-shm
 *.db-wal
-sim-data/
-data/
-appsettings.Local.json
+*.xlsx
+*.docx
 *.key
+
+.vscode/
+.idea/

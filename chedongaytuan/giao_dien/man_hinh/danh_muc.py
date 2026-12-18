@@ -1,0 +1,227 @@
+"""07 – Danh mục: thông tin đơn vị, các trung đội, thời gian biểu chế độ, sao lưu dữ liệu, tài khoản."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QComboBox, QGridLayout, QHBoxLayout, QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget
+
+from chedongaytuan.cau_hinh import thu_muc_du_lieu
+from chedongaytuan.giao_dien.chu_de import PHONG_TIEU_DE, Mau, phong, phong_nhan
+from chedongaytuan.giao_dien.man_hinh.co_so import ManHinh, chieu_cao_vua, o_bang, tao_bang
+from chedongaytuan.giao_dien.thanh_phan import BoChon, KhungVat, NutLenh, hoa, nhan, truong
+from chedongaytuan.nghiep_vu import danh_muc as dm
+from chedongaytuan.nghiep_vu.thong_ke import doc_khung_gio
+
+class ManHinhDanhMuc(ManHinh):
+    MA = "07 // CẤU HÌNH"
+    TIEU_DE = "Danh mục"
+    MO_TA = "Thông tin đơn vị, các trung đội, thời gian biểu chế độ ngày – tuần, sao lưu dữ liệu"
+
+    def __init__(self, kho, cua_so):
+        super().__init__(kho, cua_so)
+        hang = QHBoxLayout()
+        hang.setSpacing(16)
+
+        # ---- đơn vị
+        self.khung_dv = KhungVat("Đơn vị", "DM-DV")
+        f = self.khung_dv.noi_dung
+        self.o_ten_dd = QLineEdit()
+        self.o_ky_hieu_dd = QLineEdit()
+        self.o_cap_tren = QLineEdit()
+        luoi = QGridLayout()
+        luoi.setHorizontalSpacing(12)
+        luoi.setVerticalSpacing(12)
+        luoi.addWidget(truong("Tên đại đội", self.o_ten_dd), 0, 0)
+        luoi.addWidget(truong("Ký hiệu", self.o_ky_hieu_dd), 0, 1)
+        luoi.addWidget(truong("Cấp trên trực tiếp", self.o_cap_tren), 1, 0, 1, 2)
+        luoi.setColumnStretch(0, 3)
+        luoi.setColumnStretch(1, 1)
+        f.addLayout(luoi)
+        f.addWidget(nhan("CÁC ĐƠN VỊ TRỰC THUỘC", phong_nhan(10.5), Mau.CHU_PHU))
+        self.bang_dv = tao_bang(["Ký hiệu", "Tên đơn vị", "Loại"], [90, 0, 120], 38)
+        self.bang_dv.setEditTriggers(self.bang_dv.EditTrigger.DoubleClicked | self.bang_dv.EditTrigger.EditKeyPressed)
+        f.addWidget(self.bang_dv)
+        nut = QHBoxLayout()
+        nut_td = NutLenh("Thêm trung đội", "phu", "+", nho=True)
+        nut_td.clicked.connect(self.them_trung_doi)
+        nut_luu = NutLenh("Lưu đơn vị", "chinh", "✓", nho=True)
+        nut_luu.clicked.connect(self.luu_don_vi)
+        nut.addWidget(nut_td)
+        nut.addStretch(1)
+        nut.addWidget(nut_luu)
+        f.addLayout(nut)
+        hang.addWidget(self.khung_dv, 1)
+
+        # ---- dữ liệu & tài khoản
+        cot = QVBoxLayout()
+        cot.setSpacing(16)
+        self.khung_dl = KhungVat("Dữ liệu", "DM-DL")
+        self.nhan_dl = nhan("", phong(co=13), Mau.CHU_PHU, True)
+        self.khung_dl.noi_dung.addWidget(self.nhan_dl)
+        nut_sl = NutLenh("Sao lưu ngay", "phu", "⤓", nho=True)
+        nut_sl.clicked.connect(self.sao_luu)
+        self.khung_dl.noi_dung.addWidget(nut_sl, 0, Qt.AlignmentFlag.AlignLeft)
+        cot.addWidget(self.khung_dl)
+        self.khung_tk = KhungVat("Tài khoản", "DM-TK")
+        self.o_mk_cu = QLineEdit()
+        self.o_mk_moi = QLineEdit()
+        for o in (self.o_mk_cu, self.o_mk_moi):
+            o.setEchoMode(QLineEdit.EchoMode.Password)
+        self.nhan_tk = nhan("", phong(co=14, dam=QFont.Weight.DemiBold), Mau.CHU)
+        self.khung_tk.noi_dung.addWidget(self.nhan_tk)
+        hang_mk = QHBoxLayout()
+        hang_mk.addWidget(truong("Mật khẩu hiện tại", self.o_mk_cu))
+        hang_mk.addWidget(truong("Mật khẩu mới", self.o_mk_moi))
+        self.khung_tk.noi_dung.addLayout(hang_mk)
+        nut_mk = NutLenh("Đổi mật khẩu", "phu", nho=True)
+        nut_mk.clicked.connect(self.doi_mat_khau)
+        self.khung_tk.noi_dung.addWidget(nut_mk, 0, Qt.AlignmentFlag.AlignRight)
+        cot.addWidget(self.khung_tk)
+        cot.addStretch(1)
+        hang.addLayout(cot, 1)
+        self.bo.addLayout(hang)
+
+        # ---- thời gian biểu
+        self.khung_tg = KhungVat("Thời gian biểu chế độ", "DM-TG", nhan_manh=True)
+        self.loc_loai = BoChon(["Chế độ ngày", "Chế độ tuần"])
+        self.loc_loai.doi.connect(lambda _: self.nap_che_do())
+        self.khung_tg.thanh_tieu_de.addWidget(self.loc_loai)
+        than = QHBoxLayout()
+        than.setSpacing(16)
+        self.bang_cd = tao_bang(["#", "Chế độ", "Thứ", "Khung giờ"], [48, 260, 100, 0], 40)
+        self.bang_cd.itemSelectionChanged.connect(self.chon_che_do)
+        than.addWidget(self.bang_cd, 1)
+        sua = QVBoxLayout()
+        sua.setSpacing(12)
+        self.o_ten_cd = QLineEdit()
+        self.o_thu = QComboBox()
+        self.o_thu.addItems(dm.THU)
+        self.o_khung = QLineEdit()
+        self.o_khung.setPlaceholderText("06:15–06:45 Ăn sáng; 11:00–11:30 Ăn trưa")
+        self.o_mo_ta = QPlainTextEdit()
+        self.o_mo_ta.setFixedHeight(70)
+        sua.addWidget(truong("Tên chế độ", self.o_ten_cd))
+        self.truong_thu = truong("Thứ trong tuần", self.o_thu)
+        sua.addWidget(self.truong_thu)
+        sua.addWidget(truong("Khung giờ", self.o_khung, "Nhiều khung cách nhau bằng dấu chấm phẩy. Qua nửa đêm: 22:00–05:30."))
+        sua.addWidget(truong("Mô tả / nội dung kiểm tra", self.o_mo_ta))
+        nut_cd = NutLenh("Lưu chế độ", "chinh", "✓", nho=True)
+        nut_cd.clicked.connect(self.luu_che_do)
+        sua.addWidget(nut_cd, 0, Qt.AlignmentFlag.AlignRight)
+        sua.addStretch(1)
+        khoi_sua = QWidget()
+        khoi_sua.setFixedWidth(340)
+        khoi_sua.setLayout(sua)
+        sua.setContentsMargins(0, 0, 0, 0)
+        than.addWidget(khoi_sua, 0, Qt.AlignmentFlag.AlignTop)
+        self.khung_tg.noi_dung.addLayout(than)
+        self.bo.addWidget(self.khung_tg)
+        self.bo.addStretch(1)
+        self._che_do: list[dict] = []
+        self._don_vi: list[dict] = []
+
+    def lam_moi(self):
+        dd = self.kho.dai_doi()
+        self.o_ten_dd.setText(dd.get("ten", ""))
+        self.o_ky_hieu_dd.setText(dd.get("ky_hieu", ""))
+        self.o_cap_tren.setText(self.kho.doc("ten_cap_tren"))
+        self._don_vi = self.kho.don_vi_con()
+        self.bang_dv.setRowCount(len(self._don_vi))
+        for r, d in enumerate(self._don_vi):
+            self.bang_dv.setItem(r, 0, o_bang(d["ky_hieu"], Mau.VANG, phong(PHONG_TIEU_DE, 14, QFont.Weight.DemiBold),
+                                              du_lieu=d["id"]))
+            self.bang_dv.setItem(r, 1, o_bang(d["ten"], Mau.CHU))
+            it = o_bang(dm.CAP_DON_VI[d["cap"]], Mau.CHU_MO)
+            it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self.bang_dv.setItem(r, 2, it)
+        chieu_cao_vua(self.bang_dv)
+        kich_thuoc = self.kho.duong_dan.stat().st_size / 1024 if self.kho.duong_dan.exists() else 0
+        self.nhan_dl.setText(f"Tệp dữ liệu: {self.kho.duong_dan}\nDung lượng: {kich_thuoc:,.0f} KB · "
+                             f"Sao lưu lưu vào thư mục «sao-luu» cạnh dữ liệu. Chép cả thư mục «du-lieu» sang USB để chuyển máy.")
+        nd = self.kho.nguoi_dung or {}
+        self.nhan_tk.setText(f"{nd.get('ho_ten', '')} · {nd.get('ten_dang_nhap', '')}")
+        self.nap_che_do()
+
+    def nap_che_do(self):
+        loai = "ngay" if self.loc_loai.chon == 0 else "tuan"
+        self._che_do = self.kho.danh_sach_che_do(loai, chi_ap_dung=False)
+        self.truong_thu.setVisible(loai == "tuan")
+        self.bang_cd.setRowCount(len(self._che_do))
+        for r, cd in enumerate(self._che_do):
+            self.bang_cd.setItem(r, 0, o_bang(f"{r + 1:02d}", Mau.CHU_MO, phong(PHONG_TIEU_DE, 13, QFont.Weight.Bold)))
+            self.bang_cd.setItem(r, 1, o_bang(cd["ten"], Mau.CHU, phong(co=14.5, dam=QFont.Weight.DemiBold)))
+            self.bang_cd.setItem(r, 2, o_bang(dm.THU[cd["thu"]] if cd["thu"] is not None else "Hằng ngày", Mau.CHU_PHU))
+            self.bang_cd.setItem(r, 3, o_bang(self._chuoi_khung(cd), Mau.CHU_PHU, phong(PHONG_TIEU_DE, 13)))
+        chieu_cao_vua(self.bang_cd)
+        if self._che_do:
+            self.bang_cd.selectRow(0)
+
+    @staticmethod
+    def _chuoi_khung(cd) -> str:
+        return "; ".join(f"{k['bat_dau']}–{k['ket_thuc']}" + (f" {k['ghi_chu']}" if k["ghi_chu"] else "")
+                         for k in cd["khung_gio"])
+
+    def chon_che_do(self):
+        r = self.bang_cd.currentRow()
+        if r < 0 or r >= len(self._che_do):
+            return
+        cd = self._che_do[r]
+        self.o_ten_cd.setText(cd["ten"])
+        self.o_thu.setCurrentIndex(cd["thu"] or 0)
+        self.o_khung.setText(self._chuoi_khung(cd))
+        self.o_mo_ta.setPlainText(cd["mo_ta"])
+
+    def luu_che_do(self):
+        r = self.bang_cd.currentRow()
+        if r < 0:
+            return
+        cd = self._che_do[r]
+        try:
+            khung = doc_khung_gio(self.o_khung.text())
+        except ValueError as loi:
+            self.bao(str(loi), Mau.DO)
+            return
+        self.kho.sua_che_do(cd["id"], self.o_ten_cd.text().strip() or cd["ten"], self.o_mo_ta.toPlainText().strip(),
+                            self.o_thu.currentIndex() if cd["loai"] == "tuan" else None, khung)
+        self.nap_che_do()
+        self.bang_cd.selectRow(r)
+        self.cua_so.cap_nhat_thanh_tren()
+        self.bao(f"Đã lưu thời gian biểu: {cd['ten']}")
+
+    def luu_don_vi(self):
+        dd = self.kho.dai_doi()
+        self.kho.sua_don_vi(dd["id"], self.o_ten_dd.text().strip() or dd["ten"], self.o_ky_hieu_dd.text().strip() or dd["ky_hieu"])
+        self.kho.ghi("ten_cap_tren", self.o_cap_tren.text().strip())
+        for r in range(self.bang_dv.rowCount()):
+            dv_id = self.bang_dv.item(r, 0).data(Qt.ItemDataRole.UserRole + 1)
+            self.kho.sua_don_vi(dv_id, self.bang_dv.item(r, 1).text().strip(), self.bang_dv.item(r, 0).text().strip())
+        self.lam_moi()
+        self.bao("Đã lưu thông tin đơn vị")
+
+    def them_trung_doi(self):
+        self.kho.them_trung_doi()
+        self.lam_moi()
+        self.bao("Đã thêm trung đội mới – bấm đúp để đổi tên")
+
+    def sao_luu(self):
+        thu_muc = thu_muc_du_lieu() / "sao-luu"
+        thu_muc.mkdir(exist_ok=True)
+        dich = thu_muc / f"sao-luu-{datetime.now():%Y%m%d-%H%M%S}.db"
+        self.kho.sao_luu(dich)
+        self.bao(f"Đã sao lưu: {dich.name}")
+
+    def doi_mat_khau(self):
+        nd = self.kho.nguoi_dung or {}
+        if not self.kho.dang_nhap(nd.get("ten_dang_nhap", ""), self.o_mk_cu.text()):
+            self.bao("Mật khẩu hiện tại không đúng", Mau.DO)
+            return
+        if len(self.o_mk_moi.text()) < 6:
+            self.bao("Mật khẩu mới cần ít nhất 6 ký tự", Mau.DO)
+            return
+        self.kho.tao_tai_khoan(nd["ten_dang_nhap"], self.o_mk_moi.text(), nd["ho_ten"], nd["cap_bac"], nd["chuc_vu"])
+        self.o_mk_cu.clear()
+        self.o_mk_moi.clear()
+        self.bao("Đã đổi mật khẩu")

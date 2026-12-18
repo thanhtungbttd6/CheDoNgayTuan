@@ -1,0 +1,47 @@
+# 02. Kiến trúc và thiết kế giao diện
+
+## 1. Kiến trúc
+
+```
+chedongaytuan/
+├── nghiep_vu/     thuần Python: danh mục, 11 + 3 chế độ mặc định, thống kê, nhắc việc, mật khẩu
+├── du_lieu/       SQLite: lược đồ (csdl.py), kho truy vấn (kho.py), dữ liệu mẫu
+├── bao_cao/       mẫu báo cáo → BangBaoCao → excel.py / word.py
+├── giao_dien/     PySide6: chu_de.py, thanh_phan.py, cua_so_chinh.py, dang_nhap.py, man_hinh/*
+└── tai_nguyen/    phông chữ nhúng (OFL)
+```
+
+- Một máy, một file CSDL `du-lieu/che-do-ngay-tuan.db`. Sao lưu bằng API backup của SQLite (màn hình Danh mục).
+- Đơn vị: một **đại đội** gốc, các đơn vị con là **Ban chỉ huy** và các **trung đội** (thêm được). Kết quả chế độ
+  ghi theo (ngày, chế độ, đơn vị con) – đại đội tổng hợp.
+- Chế độ: bảng `che_do` + `khung_gio` (một chế độ có nhiều khung giờ: ăn 3 bữa, học sáng / chiều, ngủ trưa / đêm;
+  khung qua nửa đêm như 22:00–05:30 được hỗ trợ).
+
+### Báo cáo
+
+Mỗi mẫu là một lớp `MauBaoCao` trả về `BangBaoCao` (tiêu đề, cột, hàng, hàng cộng, ghi chú). `excel.py` và
+`word.py` trình bày theo thể thức hành chính: tên cơ quan cấp trên / đơn vị, quốc hiệu – tiêu ngữ, tiêu đề, bảng,
+khối ký "NGƯỜI LẬP" – "ĐẠI ĐỘI TRƯỞNG", phông Times New Roman.
+
+Khi có **biểu mẫu thống nhất**, hướng làm dự kiến: dùng chính file .xlsx / .docx mẫu của đơn vị làm khuôn, đặt các
+trường giữ chỗ (ví dụ `{{tong_quan_so}}`, bảng lặp theo đơn vị) rồi điền dữ liệu – giữ nguyên định dạng gốc.
+
+## 2. Hệ thiết kế "Sở chỉ huy"
+
+Mục tiêu: không giống phần mềm văn phòng phổ thông; cứng, góc cạnh, rõ ràng như bảng tác chiến, vẫn dễ đọc khi
+nhập liệu nhiều giờ.
+
+| Thành phần | Quy định |
+|---|---|
+| Nền | Than chì xanh quân phục `#0D100D`, lưới tọa độ 32 px kiểu bản đồ, dấu chữ thập mỗi 5 ô |
+| Tấm (`KhungVat`) | Vát góc trên trái / dưới phải 14 px, viền 1 px, tiêu đề `// MÃ  TÊN`, vạch vàng dưới tiêu đề, ngoặc góc kính ngắm |
+| Màu | Vàng hiệu lệnh `#E8AE2E` (hành động, mục chọn, "đang diễn ra"), rêu `#9CB04F` (hoàn thành, có mặt), cam `#D9822B` (chưa đạt, vắng), đỏ `#E0482F` (báo động), xanh thép `#6E9BB8` (thông tin, sắp tới) |
+| Chữ | Chakra Petch – tiêu đề in hoa, nhãn giãn chữ, số liệu; Barlow Semi Condensed – nội dung; Saira Stencil One – huy hiệu, chữ lớn màn đăng nhập. Đều nhúng sẵn, hỗ trợ đủ dấu tiếng Việt |
+| Nút (`NutLenh`) | Vát góc; `chinh` vàng đặc có sọc nhỏ, `phu` viền, `nguy` đỏ, `ma` trong suốt. Hiệu ứng chuyển màu 160 ms khi rê chuột |
+| Trạng thái | Chip vát góc: HT (đặc rêu), CHT (cam), KTH (đỏ), — (chưa cập nhật) |
+| Số liệu | Thẻ chỉ số có mã (QS-01…), số lớn đếm dần, thanh đoạn kiểu băng đạn nạp dần |
+| Điều hướng | Mã số 01–07 + tên in hoa; khối vàng trượt tới mục chọn |
+| Hiệu ứng | Chuyển trang: hiện dần + vạch quét vàng từ trên xuống; chấm lan tỏa "đang diễn ra"; radar quét ở màn đăng nhập; thông báo nổi góc phải |
+| Thanh trên | Chế độ đang diễn ra và chế độ tiếp theo (tính từ thời gian biểu), đồng hồ có giây |
+
+Tất cả thành phần vẽ bằng `QPainter`, không ảnh / icon ngoài, nên bản đóng gói chạy được trên máy không mạng.

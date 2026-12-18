@@ -1,5 +1,18 @@
 # 01. Phân tích yêu cầu
 
+## 0. Phạm vi hiện hành (từ phiên bản 2.0, 12/2026)
+
+Chủ nhiệm dự án chỉ đạo **rút gọn**: làm **một phần mềm cá nhân chạy offline trên một máy, ở cấp Đại đội**.
+
+- Bỏ đồng bộ qua mạng LAN giữa các máy và bỏ mô hình 3 cấp Trung đội – Đại đội – Tiểu đoàn.
+- Dữ liệu của ban chỉ huy và các trung đội do đại đội nhập và tổng hợp luôn.
+- Báo cáo lên cấp trên bằng cách **xuất file Excel / Word** từ dữ liệu đã nhập. Biểu mẫu chính thức đơn vị sẽ gửi sau.
+- Chế độ: **11 chế độ trong ngày, 3 chế độ trong tuần** theo Điều lệnh quản lý bộ đội; giờ giấc tinh chỉnh sau.
+- Chuyển sang Python (PySide6) cho dễ phát triển; làm lại toàn bộ giao diện.
+
+Các mục 1–4 bên dưới là phân tích của bản trước, giữ lại làm cơ sở; phần nói về đồng bộ LAN, giao việc giữa
+các cấp, Đề án 33 không còn trong phạm vi hiện tại.
+
 Nguồn: văn bản "Nội dung yêu cầu Chế độ ngày tuần" – nhiệm vụ *Ứng dụng công nghệ số trong quản lý quân số và
 duy trì chế độ ngày, tuần tại đơn vị cơ sở trong Sư đoàn*, cùng chỉ đạo bổ sung của chủ nhiệm dự án.
 

@@ -1,0 +1,108 @@
+"""Cơ sở dữ liệu SQLite cục bộ (thư viện chuẩn ``sqlite3``). Một file duy nhất, không máy chủ."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+PHIEN_BAN_LUOC_DO = 1
+
+LUOC_DO = """
+CREATE TABLE IF NOT EXISTS thong_tin (
+    khoa TEXT PRIMARY KEY,
+    gia_tri TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS don_vi (
+    id INTEGER PRIMARY KEY,
+    ten TEXT NOT NULL,
+    ky_hieu TEXT NOT NULL,
+    cap TEXT NOT NULL,                -- dai_doi | ban_chi_huy | trung_doi
+    cha_id INTEGER REFERENCES don_vi(id),
+    thu_tu INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS quan_nhan (
+    id INTEGER PRIMARY KEY,
+    ho_ten TEXT NOT NULL,
+    cap_bac TEXT NOT NULL,
+    chuc_vu TEXT NOT NULL DEFAULT '',
+    doi_tuong TEXT NOT NULL,
+    don_vi_id INTEGER NOT NULL REFERENCES don_vi(id),
+    ngay_sinh TEXT,
+    ngay_nhap_ngu TEXT,
+    que_quan TEXT,
+    dang_vien INTEGER NOT NULL DEFAULT 0,
+    trang_thai TEXT NOT NULL DEFAULT 'dang_cong_tac',
+    ghi_chu TEXT,
+    tao_luc TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS ix_quan_nhan_don_vi ON quan_nhan(don_vi_id);
+
+CREATE TABLE IF NOT EXISTS vang_mat (
+    id INTEGER PRIMARY KEY,
+    quan_nhan_id INTEGER NOT NULL REFERENCES quan_nhan(id),
+    ly_do TEXT NOT NULL,
+    tu_ngay TEXT NOT NULL,
+    den_ngay TEXT,                    -- NULL = chưa xác định ngày về
+    ghi_chu TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_vang_mat_ngay ON vang_mat(tu_ngay, den_ngay);
+
+CREATE TABLE IF NOT EXISTS che_do (
+    id INTEGER PRIMARY KEY,
+    ma TEXT NOT NULL UNIQUE,
+    ten TEXT NOT NULL,
+    loai TEXT NOT NULL,               -- ngay | tuan
+    thu INTEGER,                      -- chế độ tuần: 0 = Thứ Hai
+    thu_tu INTEGER NOT NULL,
+    mo_ta TEXT NOT NULL DEFAULT '',
+    ap_dung INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS khung_gio (
+    id INTEGER PRIMARY KEY,
+    che_do_id INTEGER NOT NULL REFERENCES che_do(id) ON DELETE CASCADE,
+    bat_dau TEXT NOT NULL,
+    ket_thuc TEXT NOT NULL,
+    ghi_chu TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS ket_qua_che_do (
+    id INTEGER PRIMARY KEY,
+    ngay TEXT NOT NULL,
+    che_do_id INTEGER NOT NULL REFERENCES che_do(id),
+    don_vi_id INTEGER NOT NULL REFERENCES don_vi(id),
+    trang_thai TEXT NOT NULL DEFAULT 'chua_cap_nhat',
+    quan_so_tham_gia INTEGER,
+    noi_dung_khac_phuc TEXT,
+    ghi_chu TEXT,
+    nguoi_cap_nhat TEXT,
+    cap_nhat_luc TEXT,
+    UNIQUE (ngay, che_do_id, don_vi_id)
+);
+
+CREATE TABLE IF NOT EXISTS nguoi_dung (
+    ten_dang_nhap TEXT PRIMARY KEY,
+    ho_ten TEXT NOT NULL,
+    cap_bac TEXT NOT NULL DEFAULT '',
+    chuc_vu TEXT NOT NULL DEFAULT '',
+    mat_khau_bam TEXT NOT NULL,
+    muoi TEXT NOT NULL
+);
+"""
+
+
+def mo(duong_dan: Path | str) -> sqlite3.Connection:
+    """Mở (và khởi tạo nếu cần) CSDL."""
+    ket_noi = sqlite3.connect(str(duong_dan))
+    ket_noi.row_factory = sqlite3.Row
+    ket_noi.execute("PRAGMA foreign_keys = ON")
+    ket_noi.execute("PRAGMA journal_mode = WAL")
+    ket_noi.executescript(LUOC_DO)
+    ket_noi.execute(
+        "INSERT OR IGNORE INTO thong_tin(khoa, gia_tri) VALUES ('phien_ban_luoc_do', ?)",
+        (str(PHIEN_BAN_LUOC_DO),),
+    )
+    ket_noi.commit()
+    return ket_noi

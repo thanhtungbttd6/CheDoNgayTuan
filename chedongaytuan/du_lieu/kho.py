@@ -1,0 +1,230 @@
+"""Kho dữ liệu: mọi truy vấn đọc / ghi CSDL đi qua lớp này. Giao diện không viết SQL trực tiếp."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import date, datetime
+from pathlib import Path
+
+from chedongaytuan.du_lieu import csdl
+from chedongaytuan.nghiep_vu import bao_mat, che_do_mac_dinh
+
+
+def _dict(hang: sqlite3.Row | None) -> dict | None:
+    return dict(hang) if hang is not None else None
+
+
+class Kho:
+    def __init__(self, duong_dan: Path | str):
+        self.duong_dan = Path(duong_dan)
+        self.db = csdl.mo(duong_dan)
+        self.nguoi_dung: dict | None = None
+
+    def dong(self) -> None:
+        self.db.close()
+
+    # ---------------------------------------------------------------- thông tin chung
+    def doc(self, khoa: str, mac_dinh: str = "") -> str:
+        hang = self.db.execute("SELECT gia_tri FROM thong_tin WHERE khoa = ?", (khoa,)).fetchone()
+        return hang[0] if hang else mac_dinh
+
+    def ghi(self, khoa: str, gia_tri: str) -> None:
+        self.db.execute(
+            "INSERT INTO thong_tin(khoa, gia_tri) VALUES (?, ?) "
+            "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (khoa, gia_tri))
+        self.db.commit()
+
+    @property
+    def da_khoi_tao(self) -> bool:
+        return self.db.execute("SELECT 1 FROM don_vi WHERE cap = 'dai_doi'").fetchone() is not None
+
+    def khoi_tao(self, ten_dai_doi: str, ky_hieu: str, ten_cap_tren: str, so_trung_doi: int = 3) -> None:
+        """Tạo đại đội, ban chỉ huy, các trung đội và danh mục chế độ mặc định."""
+        with self.db:
+            cur = self.db.execute(
+                "INSERT INTO don_vi(ten, ky_hieu, cap, thu_tu) VALUES (?, ?, 'dai_doi', 0)", (ten_dai_doi, ky_hieu))
+            dd = cur.lastrowid
+            self.db.execute(
+                "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES ('Ban chỉ huy đại đội', 'BCH', 'ban_chi_huy', ?, 0)",
+                (dd,))
+            for i in range(1, so_trung_doi + 1):
+                self.db.execute(
+                    "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, 'trung_doi', ?, ?)",
+                    (f"Trung đội {i}", f"B{i}", dd, i))
+            self.db.execute(
+                "INSERT INTO thong_tin(khoa, gia_tri) VALUES ('ten_cap_tren', ?) "
+                "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (ten_cap_tren,))
+        self.khoi_tao_che_do_mac_dinh()
+
+    # ---------------------------------------------------------------- đơn vị
+    def dai_doi(self) -> dict:
+        return _dict(self.db.execute("SELECT * FROM don_vi WHERE cap = 'dai_doi'").fetchone()) or {}
+
+    def don_vi_con(self) -> list[dict]:
+        """Ban chỉ huy + các trung đội, theo thứ tự hiển thị."""
+        return [dict(h) for h in self.db.execute(
+            "SELECT * FROM don_vi WHERE cap != 'dai_doi' ORDER BY thu_tu, id")]
+
+    def sua_don_vi(self, don_vi_id: int, ten: str, ky_hieu: str) -> None:
+        with self.db:
+            self.db.execute("UPDATE don_vi SET ten = ?, ky_hieu = ? WHERE id = ?", (ten, ky_hieu, don_vi_id))
+
+    def them_trung_doi(self) -> int:
+        dd = self.dai_doi()
+        so = self.db.execute("SELECT COUNT(*) FROM don_vi WHERE cap = 'trung_doi'").fetchone()[0] + 1
+        with self.db:
+            return self.db.execute(
+                "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, 'trung_doi', ?, ?)",
+                (f"Trung đội {so}", f"B{so}", dd["id"], so)).lastrowid
+
+    # ---------------------------------------------------------------- chế độ
+    def khoi_tao_che_do_mac_dinh(self) -> None:
+        with self.db:
+            for thu_tu, mau in enumerate(che_do_mac_dinh.TAT_CA, start=1):
+                if self.db.execute("SELECT 1 FROM che_do WHERE ma = ?", (mau.ma,)).fetchone():
+                    continue
+                cd = self.db.execute(
+                    "INSERT INTO che_do(ma, ten, loai, thu, thu_tu, mo_ta) VALUES (?, ?, ?, ?, ?, ?)",
+                    (mau.ma, mau.ten, mau.loai, mau.thu, thu_tu, mau.mo_ta)).lastrowid
+                for k in mau.khung_gio:
+                    self.db.execute(
+                        "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu) VALUES (?, ?, ?, ?)",
+                        (cd, k.bat_dau, k.ket_thuc, k.ghi_chu))
+
+    def danh_sach_che_do(self, loai: str | None = None, chi_ap_dung: bool = True) -> list[dict]:
+        sql = "SELECT * FROM che_do WHERE 1 = 1"
+        tham_so: list = []
+        if loai:
+            sql += " AND loai = ?"
+            tham_so.append(loai)
+        if chi_ap_dung:
+            sql += " AND ap_dung = 1"
+        ds = [dict(h) for h in self.db.execute(sql + " ORDER BY thu_tu", tham_so)]
+        for cd in ds:
+            cd["khung_gio"] = [dict(h) for h in self.db.execute(
+                "SELECT * FROM khung_gio WHERE che_do_id = ? ORDER BY bat_dau", (cd["id"],))]
+        return ds
+
+    def sua_che_do(self, che_do_id: int, ten: str, mo_ta: str, thu: int | None, khung_gio: list[tuple[str, str, str]]) -> None:
+        with self.db:
+            self.db.execute("UPDATE che_do SET ten = ?, mo_ta = ?, thu = ? WHERE id = ?", (ten, mo_ta, thu, che_do_id))
+            self.db.execute("DELETE FROM khung_gio WHERE che_do_id = ?", (che_do_id,))
+            self.db.executemany(
+                "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu) VALUES (?, ?, ?, ?)",
+                [(che_do_id, *k) for k in khung_gio])
+
+    # ---------------------------------------------------------------- kết quả chế độ
+    def ket_qua(self, tu_ngay: date, den_ngay: date | None = None) -> dict[tuple[str, int, int], dict]:
+        """Khoá: (ngày ISO, che_do_id, don_vi_id)."""
+        den_ngay = den_ngay or tu_ngay
+        return {
+            (h["ngay"], h["che_do_id"], h["don_vi_id"]): dict(h)
+            for h in self.db.execute(
+                "SELECT * FROM ket_qua_che_do WHERE ngay BETWEEN ? AND ?",
+                (tu_ngay.isoformat(), den_ngay.isoformat()))
+        }
+
+    def ket_qua_ngay(self, ngay: date) -> dict[tuple[int, int], dict]:
+        """Khoá: (che_do_id, don_vi_id) trong một ngày."""
+        return {(k[1], k[2]): v for k, v in self.ket_qua(ngay).items()}
+
+    def luu_ket_qua(self, ngay: date, che_do_id: int, don_vi_id: int, trang_thai: str,
+                    quan_so_tham_gia: int | None = None, noi_dung_khac_phuc: str | None = None,
+                    ghi_chu: str | None = None) -> None:
+        nguoi = (self.nguoi_dung or {}).get("ho_ten", "")
+        with self.db:
+            self.db.execute(
+                """INSERT INTO ket_qua_che_do(ngay, che_do_id, don_vi_id, trang_thai, quan_so_tham_gia,
+                       noi_dung_khac_phuc, ghi_chu, nguoi_cap_nhat, cap_nhat_luc)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(ngay, che_do_id, don_vi_id) DO UPDATE SET
+                       trang_thai = excluded.trang_thai, quan_so_tham_gia = excluded.quan_so_tham_gia,
+                       noi_dung_khac_phuc = excluded.noi_dung_khac_phuc, ghi_chu = excluded.ghi_chu,
+                       nguoi_cap_nhat = excluded.nguoi_cap_nhat, cap_nhat_luc = excluded.cap_nhat_luc""",
+                (ngay.isoformat(), che_do_id, don_vi_id, trang_thai, quan_so_tham_gia,
+                 noi_dung_khac_phuc, ghi_chu, nguoi, datetime.now().isoformat(timespec="seconds")))
+
+    # ---------------------------------------------------------------- quân nhân
+    def danh_sach_quan_nhan(self, don_vi_id: int | None = None, tu_khoa: str = "",
+                            ca_da_roi: bool = False) -> list[dict]:
+        sql = ("SELECT q.*, d.ten AS ten_don_vi, d.ky_hieu AS ky_hieu_don_vi FROM quan_nhan q "
+               "JOIN don_vi d ON d.id = q.don_vi_id WHERE 1 = 1")
+        tham_so: list = []
+        if don_vi_id:
+            sql += " AND q.don_vi_id = ?"
+            tham_so.append(don_vi_id)
+        if not ca_da_roi:
+            sql += " AND q.trang_thai = 'dang_cong_tac'"
+        if tu_khoa:
+            sql += " AND (q.ho_ten LIKE ? OR q.chuc_vu LIKE ?)"
+            tham_so += [f"%{tu_khoa}%"] * 2
+        return [dict(h) for h in self.db.execute(sql + " ORDER BY d.thu_tu, q.id", tham_so)]
+
+    def lay_quan_nhan(self, qn_id: int) -> dict | None:
+        return _dict(self.db.execute("SELECT * FROM quan_nhan WHERE id = ?", (qn_id,)).fetchone())
+
+    _COT_QN = ("ho_ten", "cap_bac", "chuc_vu", "doi_tuong", "don_vi_id", "ngay_sinh",
+               "ngay_nhap_ngu", "que_quan", "dang_vien", "trang_thai", "ghi_chu")
+
+    def luu_quan_nhan(self, du_lieu: dict) -> int:
+        gia_tri = [du_lieu.get(c) for c in self._COT_QN]
+        with self.db:
+            if du_lieu.get("id"):
+                self.db.execute(
+                    f"UPDATE quan_nhan SET {', '.join(c + ' = ?' for c in self._COT_QN)} WHERE id = ?",
+                    (*gia_tri, du_lieu["id"]))
+                return du_lieu["id"]
+            return self.db.execute(
+                f"INSERT INTO quan_nhan({', '.join(self._COT_QN)}) VALUES ({', '.join('?' * len(self._COT_QN))})",
+                gia_tri).lastrowid
+
+    # ---------------------------------------------------------------- vắng mặt
+    def danh_sach_vang(self, ngay: date | None = None) -> list[dict]:
+        sql = ("SELECT v.*, q.ho_ten, q.cap_bac, q.don_vi_id, d.ky_hieu AS ky_hieu_don_vi FROM vang_mat v "
+               "JOIN quan_nhan q ON q.id = v.quan_nhan_id JOIN don_vi d ON d.id = q.don_vi_id")
+        tham_so: list = []
+        if ngay:
+            sql += " WHERE v.tu_ngay <= ? AND (v.den_ngay IS NULL OR v.den_ngay >= ?)"
+            tham_so = [ngay.isoformat()] * 2
+        return [dict(h) for h in self.db.execute(sql + " ORDER BY d.thu_tu, v.tu_ngay", tham_so)]
+
+    def them_vang(self, quan_nhan_id: int, ly_do: str, tu_ngay: date, den_ngay: date | None, ghi_chu: str = "") -> int:
+        with self.db:
+            return self.db.execute(
+                "INSERT INTO vang_mat(quan_nhan_id, ly_do, tu_ngay, den_ngay, ghi_chu) VALUES (?, ?, ?, ?, ?)",
+                (quan_nhan_id, ly_do, tu_ngay.isoformat(), den_ngay.isoformat() if den_ngay else None, ghi_chu)).lastrowid
+
+    def ket_thuc_vang(self, vang_id: int, ngay_ve: date) -> None:
+        with self.db:
+            self.db.execute("UPDATE vang_mat SET den_ngay = ? WHERE id = ?", (ngay_ve.isoformat(), vang_id))
+
+    def xoa_vang(self, vang_id: int) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM vang_mat WHERE id = ?", (vang_id,))
+
+    # ---------------------------------------------------------------- tài khoản
+    def co_tai_khoan(self) -> bool:
+        return self.db.execute("SELECT 1 FROM nguoi_dung").fetchone() is not None
+
+    def tao_tai_khoan(self, ten_dang_nhap: str, mat_khau: str, ho_ten: str, cap_bac: str = "", chuc_vu: str = "") -> None:
+        bam, muoi = bao_mat.bam_mat_khau(mat_khau)
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO nguoi_dung(ten_dang_nhap, ho_ten, cap_bac, chuc_vu, mat_khau_bam, muoi) "
+                "VALUES (?, ?, ?, ?, ?, ?)", (ten_dang_nhap, ho_ten, cap_bac, chuc_vu, bam, muoi))
+
+    def dang_nhap(self, ten_dang_nhap: str, mat_khau: str) -> bool:
+        hang = self.db.execute("SELECT * FROM nguoi_dung WHERE ten_dang_nhap = ?", (ten_dang_nhap,)).fetchone()
+        if hang and bao_mat.kiem_tra_mat_khau(mat_khau, hang["mat_khau_bam"], hang["muoi"]):
+            self.nguoi_dung = dict(hang)
+            return True
+        return False
+
+    # ---------------------------------------------------------------- sao lưu
+    def sao_luu(self, dich: Path) -> None:
+        """Sao lưu nóng toàn bộ CSDL ra một file (dùng API backup của SQLite)."""
+        dich_db = sqlite3.connect(str(dich))
+        try:
+            self.db.backup(dich_db)
+        finally:
+            dich_db.close()

@@ -1,0 +1,18 @@
+[project]
+name = "chedongaytuan"
+version = "2.0.0a1"
+description = "Quản lý quân số và duy trì chế độ ngày, tuần – cấp đại đội, chạy offline"
+requires-python = ">=3.11"
+dependencies = ["PySide6==6.12.1", "openpyxl==3.1.5", "python-docx==1.2.0"]
+
+[project.gui-scripts]
+chedongaytuan = "chedongaytuan.ung_dung:chay"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["chedongaytuan*"]
+
+[tool.setuptools.package-data]
+chedongaytuan = ["tai_nguyen/**/*"]
