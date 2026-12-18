@@ -1,6 +1,8 @@
-"""Chụp ảnh toàn bộ màn hình giao diện với dữ liệu mẫu (chạy được không cần màn hình thật).
+"""Chụp ảnh toàn bộ màn hình giao diện với dữ liệu mẫu (dữ liệu tạm, không đụng dữ liệu thật).
 
-    QT_QPA_PLATFORM=offscreen python scripts/chup_giao_dien.py <thư mục ảnh>
+    python -m chedongaytuan.cong_cu.chup_giao_dien [thư mục ảnh]      (mặc định: anh-giao-dien)
+
+Mặc định chạy ẩn (offscreen), không mở cửa sổ.
 """
 
 from __future__ import annotations
@@ -11,10 +13,10 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("CDNT_THU_MUC_DU_LIEU", tempfile.mkdtemp(prefix="cdnt-"))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402  (nạp sau khi đặt biến môi trường)
 
 from chedongaytuan.ung_dung import tao_app  # noqa: E402
 

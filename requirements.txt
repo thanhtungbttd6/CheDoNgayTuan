@@ -1,4 +1,6 @@
-# Phụ thuộc khi chạy. Không gói nào gọi ra Internet.
-PySide6==6.12.1        # giao diện Qt (LGPL)
-openpyxl==3.1.5        # xuất Excel
-python-docx==1.2.0     # xuất Word
+# Cài trong môi trường ảo:  python -m pip install -r requirements.txt
+# Không gói nào gọi ra Internet khi chạy.
+PySide6-Essentials==6.12.1   # giao diện Qt (chỉ phần lõi, không kèm WebEngine)
+openpyxl==3.1.5              # xuất Excel
+python-docx==1.2.0           # xuất Word
+pytest==9.2.0                # chạy kiểm thử

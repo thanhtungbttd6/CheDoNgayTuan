@@ -8,6 +8,7 @@ chedongaytuan/
 ├── du_lieu/       SQLite: lược đồ (csdl.py), kho truy vấn (kho.py), dữ liệu mẫu
 ├── bao_cao/       mẫu báo cáo → BangBaoCao → excel.py / word.py
 ├── giao_dien/     PySide6: chu_de.py, thanh_phan.py, cua_so_chinh.py, dang_nhap.py, man_hinh/*
+├── cong_cu/       công cụ phát triển (chup_giao_dien)
 └── tai_nguyen/    phông chữ nhúng (OFL)
 ```
 
@@ -44,4 +45,4 @@ nhập liệu nhiều giờ.
 | Hiệu ứng | Chuyển trang: hiện dần + vạch quét vàng từ trên xuống; chấm lan tỏa "đang diễn ra"; radar quét ở màn đăng nhập; thông báo nổi góc phải |
 | Thanh trên | Chế độ đang diễn ra và chế độ tiếp theo (tính từ thời gian biểu), đồng hồ có giây |
 
-Tất cả thành phần vẽ bằng `QPainter`, không ảnh / icon ngoài, nên bản đóng gói chạy được trên máy không mạng.
+Tất cả thành phần vẽ bằng `QPainter`, không ảnh / icon ngoài, nên chạy được trên máy không mạng.

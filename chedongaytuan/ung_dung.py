@@ -23,7 +23,7 @@ def tao_app(argv: list[str] | None = None) -> QApplication:
 
 
 def chay(argv: list[str] | None = None) -> int:
-    ts = argparse.ArgumentParser(description="Phần mềm quản lý chế độ ngày, tuần – cấp đại đội (offline)")
+    ts = argparse.ArgumentParser(prog="python -m chedongaytuan", description="Phần mềm quản lý chế độ ngày, tuần – cấp đại đội (offline)")
     ts.add_argument("--du-lieu-mau", action="store_true", help="nạp dữ liệu mẫu (tên giả) nếu CSDL đang trống")
     tham_so, con_lai = ts.parse_known_args(argv)
 

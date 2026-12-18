@@ -16,7 +16,7 @@ Phần mềm **quản lý quân số và duy trì chế độ ngày, tuần cấ
 1. **Không kết nối mạng dưới bất kỳ hình thức nào**: không telemetry, không tự cập nhật, không tải font / ảnh /
    script từ Internet, không gọi API. Không dùng `QtNetwork`, `urllib`, `requests`, socket.
 2. Mọi tài nguyên (phông chữ, biểu tượng) phải nằm trong `chedongaytuan/tai_nguyen` hoặc vẽ bằng `QPainter`.
-3. **Không thêm gói** có hành vi gọi ra ngoài. Gói mới ghim phiên bản trong `requirements.txt` / `pyproject.toml`
+3. **Không thêm gói** có hành vi gọi ra ngoài. Gói mới ghim phiên bản trong `requirements.txt`
    và ghi lý do trong PR.
 4. **Không đưa dữ liệu thật lên git**: `*.db`, thư mục `du-lieu/`, file báo cáo xuất ra. Dữ liệu mẫu chỉ dùng
    tên giả ("Chiến sĩ B1-01").
@@ -24,15 +24,19 @@ Phần mềm **quản lý quân số và duy trì chế độ ngày, tuần cấ
 
 ## 3. Lệnh thường dùng
 
+Luôn làm việc trong môi trường ảo `.venv`, mọi thao tác chạy bằng lệnh `python`:
+
 ```bash
-pip install -r requirements-dev.txt
-python -m chedongaytuan --du-lieu-mau                      # chạy (tài khoản mẫu chihuy / 123456)
-python -m pytest -q                                        # test (giao diện chạy offscreen)
-QT_QPA_PLATFORM=offscreen python scripts/chup_giao_dien.py anh-giao-dien
-./scripts/dong_goi.ps1                                     # Windows: đóng gói PyInstaller để chép USB
+python -m venv .venv                              # Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m chedongaytuan --du-lieu-mau             # chạy (tài khoản mẫu chihuy / 123456)
+python -m pytest -q                               # test (giao diện chạy offscreen)
+python -m chedongaytuan.cong_cu.chup_giao_dien    # chụp ảnh mọi màn hình vào anh-giao-dien/
 ```
 
-Dữ liệu mặc định ở `du-lieu/` cạnh chương trình; đặt `CDNT_THU_MUC_DU_LIEU` để dùng thư mục khác.
+Chưa đóng gói .exe ở giai đoạn này (sẽ làm khi phần mềm hoàn thiện). Không thêm script .ps1 / .bat.
+
+Dữ liệu mặc định ở `du-lieu/` tại gốc dự án; đặt `CDNT_THU_MUC_DU_LIEU` để dùng thư mục khác.
 
 ## 4. Cấu trúc
 
@@ -41,6 +45,7 @@ Dữ liệu mặc định ở `du-lieu/` cạnh chương trình; đặt `CDNT_TH
 | `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định, thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
 | `chedongaytuan/du_lieu` | SQLite (`csdl.py` lược đồ), `kho.py` mọi truy vấn, `du_lieu_mau.py` | nghiep_vu |
 | `chedongaytuan/bao_cao` | Mẫu báo cáo → `BangBaoCao` → `excel.py` / `word.py` | du_lieu, nghiep_vu |
+| `chedongaytuan/cong_cu` | Công cụ phát triển chạy bằng `python -m` (chụp giao diện) | tất cả |
 | `chedongaytuan/giao_dien` | PySide6: `chu_de.py` (màu, phông, QSS), `thanh_phan.py` (thành phần tự vẽ), `man_hinh/*` | tất cả |
 
 Chiều phụ thuộc một hướng: `giao_dien → bao_cao → du_lieu → nghiep_vu`. Giao diện **không viết SQL**, chỉ gọi `Kho`.
@@ -63,7 +68,7 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
   `tao_bang()`. Góc vát 45°, không bo tròn.
 - QSS không được đặt `font-family` / `font-size` cho `*` (sẽ đè phông đặt bằng `setFont`).
 - Màn hình mới: kế thừa `ManHinh`, cài `lam_moi()`, thêm vào `PHAN_HE` và danh sách trong `CuaSoChinh`.
-- Sau khi sửa giao diện: chạy `scripts/chup_giao_dien.py` và xem ảnh.
+- Sau khi sửa giao diện: chạy `python -m chedongaytuan.cong_cu.chup_giao_dien` và xem ảnh.
 
 ## 7. Kiểm thử
 
@@ -75,4 +80,4 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
 ## 8. Chưa làm (đừng giả định đã có)
 
 Biểu mẫu báo cáo chính thức (đang chờ đơn vị gửi), nhiều tài khoản / phân quyền, biểu đồ, nhập danh sách từ Excel,
-thời gian biểu mùa đông / mùa hè, nhật ký thay đổi, in trực tiếp. Xem `docs/03-ke-hoach.md`.
+thời gian biểu mùa đông / mùa hè, nhật ký thay đổi, in trực tiếp, đóng gói .exe. Xem `docs/03-ke-hoach.md`.

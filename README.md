@@ -5,7 +5,7 @@ có mặt / vắng mặt, kết quả thực hiện **11 chế độ trong ngày
 trung đội (đại đội nhập thay, không cần máy ở trung đội), rồi **xuất báo cáo Excel / Word** gửi cấp trên.
 
 > Phiên bản **2.0.0a1 – khung giao diện mới**. Từ bản này dự án chuyển sang Python, bỏ đồng bộ LAN 3 cấp
-> (bản C#/.NET cũ vẫn còn trong lịch sử git, trước commit chuyển hướng).
+> (bản C#/.NET cũ chỉ còn trong lịch sử git).
 
 ![Bảng chỉ huy](docs/anh/01-tong-quan.png)
 
@@ -23,32 +23,47 @@ trung đội (đại đội nhập thay, không cần máy ở trung đội), r�
 
 Ảnh các màn hình: [docs/anh](docs/anh).
 
-## Chạy thử
+## Cấu trúc thư mục
+
+```
+CheDoNgayTuan/
+├── chedongaytuan/          mã nguồn (gói Python)
+│   ├── nghiep_vu/          danh mục, 11 + 3 chế độ, thống kê, nhắc việc (thuần Python)
+│   ├── du_lieu/            CSDL SQLite, kho truy vấn, dữ liệu mẫu
+│   ├── bao_cao/            mẫu báo cáo, xuất Excel / Word
+│   ├── giao_dien/          giao diện PySide6 (chủ đề, thành phần, màn hình)
+│   ├── cong_cu/            công cụ phát triển (chụp ảnh giao diện)
+│   └── tai_nguyen/         phông chữ nhúng
+├── tests/                  kiểm thử pytest
+├── docs/                   tài liệu, ảnh giao diện
+├── requirements.txt        thư viện cần cài
+└── du-lieu/                (tự tạo khi chạy, không đưa lên git) CSDL và báo cáo xuất ra
+```
+
+## Cài đặt và chạy (Windows, PowerShell, Python 3.11 trở lên)
 
 ```powershell
-./scripts/chay.ps1 -DuLieuMau     # Windows: tạo .venv, cài gói, nạp dữ liệu mẫu (tài khoản chihuy / 123456)
+python -m venv .venv                          # 1. tạo môi trường ảo (một lần)
+.\.venv\Scripts\Activate.ps1                  # 2. kích hoạt (mỗi lần mở terminal mới)
+python -m pip install -r requirements.txt     # 3. cài thư viện (một lần, hoặc khi requirements.txt đổi)
+
+python -m chedongaytuan --du-lieu-mau         # chạy, nạp dữ liệu mẫu nếu CSDL trống (tài khoản chihuy / 123456)
+python -m chedongaytuan                       # chạy bình thường
+python -m pytest -q                           # chạy kiểm thử
+python -m chedongaytuan.cong_cu.chup_giao_dien  # chụp ảnh mọi màn hình vào thư mục anh-giao-dien
 ```
 
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
-python -m chedongaytuan --du-lieu-mau
-python -m pytest -q
-QT_QPA_PLATFORM=offscreen python scripts/chup_giao_dien.py anh-giao-dien   # chụp ảnh mọi màn hình
-```
+Nếu PowerShell chặn `Activate.ps1`: chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần.
+Trên Linux / macOS: `source .venv/bin/activate`.
 
 Lần đầu chạy không có dữ liệu mẫu, màn hình đăng nhập chuyển thành **thiết lập lần đầu** (tên đại đội,
-cấp trên, tài khoản chỉ huy).
+cấp trên, tài khoản chỉ huy). Muốn làm lại từ đầu: xoá thư mục `du-lieu`.
 
-## Đóng gói cho máy không có mạng
-
-`./scripts/dong_goi.ps1` (chạy trên một máy Windows có mạng) tạo thư mục `dist\CheDoNgayTuan` chứa file
-`CheDoNgayTuan.exe` và mọi thư viện. Chép cả thư mục sang USB là chạy được; dữ liệu nằm ở `du-lieu\` ngay
-cạnh file chạy. Yêu cầu Windows 10 trở lên (64-bit).
+Đóng gói thành file .exe để triển khai sẽ làm khi phần mềm hoàn thiện.
 
 ## Công nghệ
 
-Python 3.11+, PySide6 (Qt 6), SQLite (thư viện chuẩn), openpyxl, python-docx. Phông chữ nhúng
+Python 3.11+, PySide6-Essentials (Qt 6), SQLite (thư viện chuẩn), openpyxl, python-docx. Phông chữ nhúng
 Chakra Petch, Barlow Semi Condensed, Saira Stencil One (giấy phép SIL OFL, trong `chedongaytuan/tai_nguyen/phong_chu`).
 Không có thành phần nào kết nối mạng.
 
