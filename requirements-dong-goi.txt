@@ -1,0 +1,4 @@
+# Chỉ dùng khi đóng gói bản demo .exe (python -m chedongaytuan.cong_cu.dong_goi_demo), chạy trên Windows.
+# PyInstaller chỉ chạy lúc đóng gói, không nằm trong phần mềm và không gọi ra Internet khi phần mềm chạy.
+-r requirements.txt
+pyinstaller==6.22.3
