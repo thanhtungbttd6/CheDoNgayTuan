@@ -7,14 +7,8 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{json,xml,csproj,props,yml,yaml}]
+[*.{yml,yaml,json}]
 indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
-
-[*.cs]
-csharp_style_namespace_declarations = file_scoped:warning
-csharp_prefer_braces = when_multiline:suggestion
-dotnet_style_qualification_for_field = false:suggestion
-csharp_style_var_for_built_in_types = true:suggestion

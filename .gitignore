@@ -1,13 +1,8 @@
-# Python
+# Môi trường ảo, bộ đệm Python
+.venv/
 __pycache__/
 *.py[cod]
-.venv/
-venv/
 .pytest_cache/
-*.egg-info/
-build/
-dist/
-*.spec.bak
 
 # Ảnh chụp giao diện tạm
 anh-giao-dien/
@@ -19,7 +14,6 @@ du-lieu/
 *.db-wal
 *.xlsx
 *.docx
-*.key
 
 .vscode/
 .idea/

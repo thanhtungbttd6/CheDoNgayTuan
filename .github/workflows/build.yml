@@ -1,4 +1,4 @@
-name: build
+name: kiem-thu
 
 on:
   push:
@@ -8,30 +8,24 @@ on:
 jobs:
   kiem-thu:
     runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Cài phụ thuộc
-        run: pip install -r requirements-dev.txt
+          python-version: "3.13"
+      - name: Tạo môi trường ảo và cài thư viện
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements.txt
       - name: Kiểm thử
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q
+        run: .venv\Scripts\python -m pytest -q
       - name: Chụp ảnh giao diện
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python scripts/chup_giao_dien.py ${{ runner.temp }}/anh-giao-dien
+        run: .venv\Scripts\python -m chedongaytuan.cong_cu.chup_giao_dien ${{ runner.temp }}\anh-giao-dien
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: anh-giao-dien
           path: ${{ runner.temp }}/anh-giao-dien
-      - name: Đóng gói thử
-        shell: pwsh
-        run: ./scripts/dong_goi.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CheDoNgayTuan-windows
-          path: dist/CheDoNgayTuan
