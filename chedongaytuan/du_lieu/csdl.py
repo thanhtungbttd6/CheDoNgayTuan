@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-PHIEN_BAN_LUOC_DO = 3
+PHIEN_BAN_LUOC_DO = 4
 
 LUOC_DO = """
 CREATE TABLE IF NOT EXISTS thong_tin (
@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS che_do (
     thu INTEGER,                      -- chế độ tuần: 0 = Thứ Hai
     thu_tu INTEGER NOT NULL,
     mo_ta TEXT NOT NULL DEFAULT '',
-    ap_dung INTEGER NOT NULL DEFAULT 1
+    ap_dung INTEGER NOT NULL DEFAULT 1,          -- 0 = đã bỏ khỏi danh mục (giữ kết quả cũ)
+    dai_doi_thuc_hien INTEGER NOT NULL DEFAULT 1, -- 0 = vẫn liệt kê nhưng đại đội không thực hiện
+    chu_thich TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS khung_gio (
@@ -66,7 +68,8 @@ CREATE TABLE IF NOT EXISTS khung_gio (
     che_do_id INTEGER NOT NULL REFERENCES che_do(id) ON DELETE CASCADE,
     bat_dau TEXT NOT NULL,
     ket_thuc TEXT NOT NULL,
-    ghi_chu TEXT NOT NULL DEFAULT ''
+    ghi_chu TEXT NOT NULL DEFAULT '',
+    mua TEXT NOT NULL DEFAULT 'chung' -- nong | lanh | chung
 );
 
 CREATE TABLE IF NOT EXISTS ket_qua_che_do (
@@ -128,3 +131,11 @@ def _nang_cap(ket_noi: sqlite3.Connection) -> None:
     if "tieu_doi" not in cot:  # lược đồ 1 → 2
         ket_noi.execute("ALTER TABLE quan_nhan ADD COLUMN tieu_doi TEXT")
     # lược đồ 2 → 3: bảng chot_quan_so được tạo bởi LUOC_DO (CREATE TABLE IF NOT EXISTS)
+    cot_cd = {h[1] for h in ket_noi.execute("PRAGMA table_info(che_do)")}
+    if "dai_doi_thuc_hien" not in cot_cd:  # lược đồ 3 → 4: thời gian biểu 2 mùa, chế độ đại đội không thực hiện
+        ket_noi.execute("ALTER TABLE che_do ADD COLUMN dai_doi_thuc_hien INTEGER NOT NULL DEFAULT 1")
+        ket_noi.execute("ALTER TABLE che_do ADD COLUMN chu_thich TEXT NOT NULL DEFAULT ''")
+        ket_noi.execute("ALTER TABLE khung_gio ADD COLUMN mua TEXT NOT NULL DEFAULT 'chung'")
+        if ket_noi.execute("SELECT 1 FROM che_do").fetchone():
+            # Kho sẽ thay danh mục chế độ cũ bằng danh mục mới theo công văn (giữ kết quả đã ghi).
+            ket_noi.execute("INSERT OR REPLACE INTO thong_tin(khoa, gia_tri) VALUES ('can_cap_nhat_che_do', '1')")

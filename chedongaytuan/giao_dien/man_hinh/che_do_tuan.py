@@ -17,7 +17,7 @@ from chedongaytuan.nghiep_vu.thong_ke import ti_le_hoan_thanh
 class ManHinhCheDoTuan(ManHinhCheDoNgay):
     MA = "3 CHẾ ĐỘ TRONG TUẦN"
     TIEU_DE = "Chế độ tuần"
-    MO_TA = "Chào cờ – duyệt đội ngũ, ngày kỹ thuật, tổng vệ sinh doanh trại · chọn một ngày bất kỳ để xem cả tuần"
+    MO_TA = "Chào cờ, duyệt đội ngũ và thông báo chính trị (sáng thứ Hai), tổng vệ sinh doanh trại (chiều thứ Bảy) · chọn một ngày bất kỳ để xem cả tuần"
     LOAI = "tuan"
 
     def __init__(self, kho, cua_so):

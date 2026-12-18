@@ -98,6 +98,8 @@ def nap(kho: Kho, hom_nay: date | None = None, bay_gio: datetime | None = None, 
     for lui in range(6, -1, -1):
         ngay = hom_nay - timedelta(days=lui)
         for cd in che_do_ngay + [c for c in che_do_tuan if c["thu"] == ngay.weekday()]:
+            if not cd["dai_doi_thuc_hien"]:
+                continue
             cuoi = cd["khung_gio"][-1]
             if lui == 0 and not da_qua_gio(cuoi["ket_thuc"], bay_gio.time(), cuoi["bat_dau"]):
                 continue

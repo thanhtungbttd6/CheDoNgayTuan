@@ -20,6 +20,10 @@ class Kho:
         self.duong_dan = Path(duong_dan)
         self.db = csdl.mo(duong_dan)
         self.nguoi_dung: dict | None = None
+        if self.doc("can_cap_nhat_che_do") == "1":
+            self.khoi_tao_che_do_mac_dinh(cap_nhat=True)
+            self.db.execute("DELETE FROM thong_tin WHERE khoa = 'can_cap_nhat_che_do'")
+            self.db.commit()
 
     def dong(self) -> None:
         self.db.close()
@@ -55,6 +59,8 @@ class Kho:
                 "INSERT INTO thong_tin(khoa, gia_tri) VALUES ('ten_cap_tren', ?) "
                 "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (ten_cap_tren,))
         self.khoi_tao_che_do_mac_dinh()
+        if not self.doc("mua"):
+            self.ghi("mua", che_do_mac_dinh.mua_theo_thang(date.today().month))
 
     # ---------------------------------------------------------------- đơn vị
     def dai_doi(self) -> dict:
@@ -81,20 +87,46 @@ class Kho:
                 (ten, kh, cap, dd["id"], thu_tu)).lastrowid
 
     # ---------------------------------------------------------------- chế độ
-    def khoi_tao_che_do_mac_dinh(self) -> None:
+    def khoi_tao_che_do_mac_dinh(self, cap_nhat: bool = False) -> None:
+        """Thêm các chế độ mặc định còn thiếu. ``cap_nhat=True``: ghi đè tên, mô tả, khung giờ 2 mùa của các chế độ
+        có sẵn theo danh mục mặc định và ẩn các chế độ cũ đã bỏ (dùng khi nâng cấp; kết quả đã ghi được giữ)."""
         with self.db:
             for thu_tu, mau in enumerate(che_do_mac_dinh.TAT_CA, start=1):
-                if self.db.execute("SELECT 1 FROM che_do WHERE ma = ?", (mau.ma,)).fetchone():
+                co = self.db.execute("SELECT id FROM che_do WHERE ma = ?", (mau.ma,)).fetchone()
+                if co and not cap_nhat:
                     continue
-                cd = self.db.execute(
-                    "INSERT INTO che_do(ma, ten, loai, thu, thu_tu, mo_ta) VALUES (?, ?, ?, ?, ?, ?)",
-                    (mau.ma, mau.ten, mau.loai, mau.thu, thu_tu, mau.mo_ta)).lastrowid
-                for k in mau.khung_gio:
+                gia_tri = (mau.ten, mau.loai, mau.thu, thu_tu, mau.mo_ta, int(mau.dai_doi_thuc_hien), mau.chu_thich)
+                if co:
+                    cd = co[0]
                     self.db.execute(
-                        "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu) VALUES (?, ?, ?, ?)",
-                        (cd, k.bat_dau, k.ket_thuc, k.ghi_chu))
+                        "UPDATE che_do SET ten = ?, loai = ?, thu = ?, thu_tu = ?, mo_ta = ?, dai_doi_thuc_hien = ?, "
+                        "chu_thich = ?, ap_dung = 1 WHERE id = ?", (*gia_tri, cd))
+                    self.db.execute("DELETE FROM khung_gio WHERE che_do_id = ?", (cd,))
+                else:
+                    cd = self.db.execute(
+                        "INSERT INTO che_do(ma, ten, loai, thu, thu_tu, mo_ta, dai_doi_thuc_hien, chu_thich) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (mau.ma, *gia_tri)).lastrowid
+                self.db.executemany(
+                    "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu, mua) VALUES (?, ?, ?, ?, ?)",
+                    [(cd, k.bat_dau, k.ket_thuc, k.ghi_chu, k.mua) for k in mau.khung_gio])
+            if cap_nhat:
+                self.db.executemany("UPDATE che_do SET ap_dung = 0 WHERE ma = ?",
+                                    [(ma,) for ma in che_do_mac_dinh.MA_DA_BO])
 
-    def danh_sach_che_do(self, loai: str | None = None, chi_ap_dung: bool = True) -> list[dict]:
+    # ---------------------------------------------------------------- mùa
+    def mua_hien_tai(self) -> str:
+        """"nong" | "lanh". Chưa đặt thì theo tháng hiện tại."""
+        mua = self.doc("mua")
+        return mua if mua in che_do_mac_dinh.MUA else che_do_mac_dinh.mua_theo_thang(date.today().month)
+
+    def dat_mua(self, mua: str) -> None:
+        if mua not in che_do_mac_dinh.MUA:
+            raise ValueError(mua)
+        self.ghi("mua", mua)
+
+    def danh_sach_che_do(self, loai: str | None = None, chi_ap_dung: bool = True, mua: str | None = None) -> list[dict]:
+        """Chế độ kèm khung giờ của ``mua`` (mặc định: mùa đang áp dụng; "tat_ca": mọi khung, có trường ``mua``)."""
+        mua = mua or self.mua_hien_tai()
         sql = "SELECT * FROM che_do WHERE 1 = 1"
         tham_so: list = []
         if loai:
@@ -104,17 +136,30 @@ class Kho:
             sql += " AND ap_dung = 1"
         ds = [dict(h) for h in self.db.execute(sql + " ORDER BY thu_tu", tham_so)]
         for cd in ds:
-            cd["khung_gio"] = [dict(h) for h in self.db.execute(
-                "SELECT * FROM khung_gio WHERE che_do_id = ? ORDER BY bat_dau", (cd["id"],))]
+            if mua == "tat_ca":
+                hang = self.db.execute("SELECT * FROM khung_gio WHERE che_do_id = ? ORDER BY bat_dau", (cd["id"],))
+            else:
+                hang = self.db.execute("SELECT * FROM khung_gio WHERE che_do_id = ? AND mua IN (?, 'chung') "
+                                       "ORDER BY bat_dau", (cd["id"], mua))
+            cd["khung_gio"] = [dict(h) for h in hang]
         return ds
 
-    def sua_che_do(self, che_do_id: int, ten: str, mo_ta: str, thu: int | None, khung_gio: list[tuple[str, str, str]]) -> None:
+    def sua_che_do(self, che_do_id: int, ten: str, mo_ta: str, thu: int | None,
+                   khung_gio: list[tuple[str, str, str]] | dict[str, list[tuple[str, str, str]]],
+                   dai_doi_thuc_hien: bool | None = None, chu_thich: str | None = None) -> None:
+        """``khung_gio``: danh sách (dùng chung cả hai mùa) hoặc {"nong": [...], "lanh": [...]}."""
+        theo_mua = khung_gio if isinstance(khung_gio, dict) else {"chung": khung_gio}
         with self.db:
             self.db.execute("UPDATE che_do SET ten = ?, mo_ta = ?, thu = ? WHERE id = ?", (ten, mo_ta, thu, che_do_id))
+            if dai_doi_thuc_hien is not None:
+                self.db.execute("UPDATE che_do SET dai_doi_thuc_hien = ? WHERE id = ?",
+                                (int(dai_doi_thuc_hien), che_do_id))
+            if chu_thich is not None:
+                self.db.execute("UPDATE che_do SET chu_thich = ? WHERE id = ?", (chu_thich, che_do_id))
             self.db.execute("DELETE FROM khung_gio WHERE che_do_id = ?", (che_do_id,))
             self.db.executemany(
-                "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu) VALUES (?, ?, ?, ?)",
-                [(che_do_id, *k) for k in khung_gio])
+                "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu, mua) VALUES (?, ?, ?, ?, ?)",
+                [(che_do_id, *k, mua) for mua, ds in theo_mua.items() for k in ds])
 
     # ---------------------------------------------------------------- kết quả chế độ
     def ket_qua(self, tu_ngay: date, den_ngay: date | None = None) -> dict[tuple[str, int, int], dict]:

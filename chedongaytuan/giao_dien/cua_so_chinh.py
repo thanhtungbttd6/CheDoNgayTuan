@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 
-from PySide6.QtCore import QEasingCurve, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QFont, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (QGraphicsOpacityEffect, QHBoxLayout, QLabel, QMainWindow, QVBoxLayout,
                                QWidget)
@@ -14,6 +15,7 @@ from chedongaytuan.du_lieu.kho import Kho
 from chedongaytuan.giao_dien.chu_de import PHONG_HUY_HIEU, PHONG_TIEU_DE, Mau, phong, phong_nhan
 from chedongaytuan.giao_dien.thanh_phan import (ChamNhay, DieuHuong, DongHo, HuyHieu, NenLuoi, NganXep,
                                                 ThongBaoNhanh, duong_vat, hoa, nhan, ve_soc)
+from chedongaytuan.nghiep_vu.che_do_mac_dinh import MUA
 from chedongaytuan.nghiep_vu.thong_ke import khung_dang_dien_ra, phut
 
 Q = Mau.q
@@ -161,6 +163,62 @@ class _Goc(QWidget):
         super().resizeEvent(e)
 
 
+class _ChipMua(QWidget):
+    """Mùa đang áp dụng trên thanh trên cùng; bấm để chuyển mùa nóng ↔ mùa lạnh."""
+
+    bam = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.mua = "nong"
+        self._re = False
+        self.setFixedSize(132, 40)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Thời gian biểu đang áp dụng. Bấm để chuyển mùa nóng / mùa lạnh.")
+
+    def dat(self, mua: str) -> None:
+        self.mua = mua
+        self.update()
+
+    def enterEvent(self, _):
+        self._re = True
+        self.update()
+
+    def leaveEvent(self, _):
+        self._re = False
+        self.update()
+
+    def mousePressEvent(self, _):
+        self.bam.emit()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        mau = Mau.CAM if self.mua == "nong" else Mau.THEP
+        r = QRectF(self.rect()).adjusted(0.5, 4.5, -0.5, -4.5)
+        d = duong_vat(r, 7, "tl br")
+        p.fillPath(d, Q(mau, 46 if self._re else 22))
+        p.setPen(QPen(Q(mau, 230 if self._re else 150), 1))
+        p.drawPath(d)
+        # biểu tượng: mặt trời (mùa nóng) / bông tuyết (mùa lạnh) vẽ bằng nét
+        c = QPointF(r.left() + 18, r.center().y())
+        p.setPen(QPen(Q(mau), 1.6))
+        if self.mua == "nong":
+            p.drawEllipse(c, 4.2, 4.2)
+            for i in range(8):
+                a = math.radians(i * 45)
+                p.drawLine(QPointF(c.x() + 6.5 * math.cos(a), c.y() + 6.5 * math.sin(a)),
+                           QPointF(c.x() + 9 * math.cos(a), c.y() + 9 * math.sin(a)))
+        else:
+            for i in range(3):
+                a = math.radians(i * 60 + 90)
+                p.drawLine(QPointF(c.x() - 8.5 * math.cos(a), c.y() - 8.5 * math.sin(a)),
+                           QPointF(c.x() + 8.5 * math.cos(a), c.y() + 8.5 * math.sin(a)))
+        p.setFont(phong(PHONG_TIEU_DE, 11.5, QFont.Weight.Bold, gian=1.2))
+        p.setPen(Q(mau))
+        p.drawText(r.adjusted(34, 0, -6, 0), Qt.AlignmentFlag.AlignVCenter, hoa(MUA[self.mua]))
+
+
 class _ThanhTren(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
@@ -268,6 +326,10 @@ class CuaSoChinh(QMainWindow):
         khoi2.addWidget(self.nhan_tiep)
         hang_tren.addLayout(khoi2)
         hang_tren.addStretch(1)
+        self.chip_mua = _ChipMua()
+        self.chip_mua.bam.connect(self.doi_mua)
+        hang_tren.addWidget(self.chip_mua)
+        hang_tren.addSpacing(18)
         self.dong_ho = DongHo()
         hang_tren.addWidget(self.dong_ho)
         doc_phai.addWidget(tren)
@@ -309,6 +371,14 @@ class CuaSoChinh(QMainWindow):
         self._gio.start()
         self.cap_nhat_thanh_tren()
 
+    def doi_mua(self) -> None:
+        """Chuyển mùa nóng ↔ mùa lạnh: đổi toàn bộ thời gian biểu đang áp dụng."""
+        moi = "lanh" if self.kho.mua_hien_tai() == "nong" else "nong"
+        self.kho.dat_mua(moi)
+        self.cap_nhat_thanh_tren()
+        self.mo(self.dieu_huong.dang_chon, hieu_ung=False)
+        self.thong_bao.bao(f"Đã chuyển sang thời gian biểu {MUA[moi].lower()}")
+
     def _nhan_muc(self, van_ban: str) -> QWidget:
         w = nhan(van_ban, phong_nhan(10), Mau.CHU_MO)
         w.setContentsMargins(26, 0, 0, 0)
@@ -328,8 +398,11 @@ class CuaSoChinh(QMainWindow):
         m = luc.hour * 60 + luc.minute
         dang, tiep = None, None
         khoang_tiep = 24 * 60
+        self.chip_mua.dat(self.kho.mua_hien_tai())
         for cd in self.kho.danh_sach_che_do("ngay") + [
                 c for c in self.kho.danh_sach_che_do("tuan") if c["thu"] == bay_gio.weekday()]:
+            if not cd.get("dai_doi_thuc_hien", 1):
+                continue
             for k in cd["khung_gio"]:
                 if khung_dang_dien_ra(k["bat_dau"], k["ket_thuc"], luc):
                     dang = (cd, k)
@@ -339,11 +412,11 @@ class CuaSoChinh(QMainWindow):
         if dang:
             cd, k = dang
             self.nhan_dang.setText("ĐANG DIỄN RA")
-            self.nhan_che_do.setText(f"{hoa(cd['ten'])}   {k['bat_dau']}–{k['ket_thuc']}")
+            self.nhan_che_do.setText(f"{hoa(k['ghi_chu'] or cd['ten'])}   {k['bat_dau']}–{k['ket_thuc']}")
         else:
             self.nhan_dang.setText("NGOÀI GIỜ CHẾ ĐỘ")
             self.nhan_che_do.setText("GIỜ TỰ DO")
         if tiep:
             cd, k = tiep
-            self.nhan_tiep.setText(f"{k['bat_dau']}  {cd['ten']}  ·  sau {khoang_tiep // 60:d} giờ {khoang_tiep % 60:02d} phút"
+            self.nhan_tiep.setText(f"{k['bat_dau']}  {k['ghi_chu'] or cd['ten']}  ·  sau {khoang_tiep // 60:d} giờ {khoang_tiep % 60:02d} phút"
                                    if khoang_tiep >= 60 else f"{k['bat_dau']}  {cd['ten']}  ·  sau {khoang_tiep} phút")

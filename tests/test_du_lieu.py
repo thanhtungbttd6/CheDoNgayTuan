@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from collections import Counter
 from datetime import date
@@ -139,3 +140,61 @@ def test_nang_cap_csdl_v2_them_bang_chot(tmp_path):
     assert moi.execute("SELECT COUNT(*) FROM chot_quan_so").fetchone()[0] == 0
     assert moi.execute("SELECT ten FROM don_vi").fetchone()[0] == "Đại đội 1"
     moi.close()
+
+
+def test_che_do_theo_cong_van_va_hai_mua(kho):
+    kho.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
+    ngay = kho.danh_sach_che_do("ngay", mua="nong")
+    assert [c["ten"] for c in ngay] == [
+        "Treo quốc kỳ", "Thức dậy", "Thể dục buổi sáng", "Kiểm tra sáng", "Học tập", "Ăn uống",
+        "Lau vũ khí, khí tài, trang bị", "Thể thao, tăng gia sản xuất", "Đọc báo, nghe tin",
+        "Điểm danh, điểm quân số", "Ngủ nghỉ"]
+    treo = ngay[0]
+    assert treo["dai_doi_thuc_hien"] == 0 and treo["chu_thich"]
+    ngu = {c["ma"]: c for c in ngay}["ngu_nghi"]
+    assert [(k["bat_dau"], k["ket_thuc"]) for k in ngu["khung_gio"]] == [("11:30", "13:45"), ("21:30", "05:00")]
+    lanh = {c["ma"]: c for c in kho.danh_sach_che_do("ngay", mua="lanh")}
+    assert [(k["bat_dau"], k["ket_thuc"]) for k in lanh["ngu_nghi"]["khung_gio"]] == [("12:00", "13:15"), ("21:30", "05:30")]
+    assert [c["ma"] for c in kho.danh_sach_che_do("tuan")] == ["chao_co", "thong_bao_chinh_tri", "tong_ve_sinh"]
+
+    # chuyển mùa: mặc định danh_sach_che_do theo mùa đang áp dụng
+    kho.dat_mua("lanh")
+    assert {c["ma"]: c for c in kho.danh_sach_che_do("ngay")}["the_duc_sang"]["khung_gio"][0]["bat_dau"] == "05:30"
+    kho.dat_mua("nong")
+    assert {c["ma"]: c for c in kho.danh_sach_che_do("ngay")}["the_duc_sang"]["khung_gio"][0]["bat_dau"] == "05:00"
+
+    # sửa riêng từng mùa, đổi đại đội thực hiện / không thực hiện
+    td = {c["ma"]: c for c in ngay}["the_duc_sang"]
+    kho.sua_che_do(td["id"], "Thể dục buổi sáng", "", None,
+                   {"nong": [("05:05", "05:25", "")], "lanh": [("05:35", "05:55", "")]}, False, "Thử")
+    moi = {c["ma"]: c for c in kho.danh_sach_che_do("ngay", mua="lanh")}["the_duc_sang"]
+    assert moi["khung_gio"][0]["bat_dau"] == "05:35" and moi["dai_doi_thuc_hien"] == 0 and moi["chu_thich"] == "Thử"
+
+
+def test_nang_cap_csdl_v3_sang_danh_muc_moi(tmp_path):
+    from chedongaytuan.du_lieu.kho import Kho
+    duong = tmp_path / "v3.db"
+    # lược đồ 3: chưa có các cột dai_doi_thuc_hien, chu_thich, mua
+    luoc_do = re.sub(r"^\s*(dai_doi_thuc_hien|chu_thich|mua) .*\n", "", csdl.LUOC_DO, flags=re.M)
+    luoc_do = re.sub(r",(\s*(--[^\n]*)?\n\);)", r"\1", luoc_do)
+    assert "dai_doi_thuc_hien" not in luoc_do and "mua TEXT" not in luoc_do
+    db = sqlite3.connect(duong)
+    db.executescript(luoc_do)
+    db.execute("INSERT INTO don_vi(ten, ky_hieu, cap) VALUES ('Đại đội 1', 'c1', 'dai_doi')")
+    db.execute("INSERT INTO don_vi(ten, ky_hieu, cap, cha_id) VALUES ('Trung đội 1', 'b1', 'trung_doi', 1)")
+    db.execute("INSERT INTO che_do(ma, ten, loai, thu_tu) VALUES ('bao_thuc', 'Báo thức', 'ngay', 1)")
+    db.execute("INSERT INTO che_do(ma, ten, loai, thu_tu) VALUES ('tang_gia', 'Tăng gia sản xuất', 'ngay', 9)")
+    db.execute("INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc) VALUES (1, '05:30', '05:35')")
+    db.execute("INSERT INTO ket_qua_che_do(ngay, che_do_id, don_vi_id, trang_thai) VALUES ('2026-12-01', 2, 2, 'hoan_thanh')")
+    db.commit()
+    db.close()
+    k = Kho(duong)
+    ngay = k.danh_sach_che_do("ngay", mua="nong")
+    assert len(ngay) == 11 and ngay[0]["ma"] == "treo_quoc_ky"
+    assert {c["ma"]: c for c in ngay}["bao_thuc"]["ten"] == "Thức dậy"
+    assert "tang_gia" not in [c["ma"] for c in ngay]
+    assert len(k.ket_qua(date(2026, 12, 1))) == 1  # kết quả cũ vẫn giữ
+    k.dong()
+    k = Kho(duong)  # mở lại không cập nhật lần nữa
+    assert k.doc("can_cap_nhat_che_do") == ""
+    k.dong()

@@ -17,8 +17,12 @@ chedongaytuan/
   Quân nhân trong trung đội ghi thêm tiểu đội (a1, a2, a3). Chức vụ lưu bằng chữ viết tắt (ct, pct, ctv, ctv/p, bt,
   at, kđt, y tá, cs – danh mục trong `nghiep_vu/danh_muc.py`). Kết quả chế độ
   ghi theo (ngày, chế độ, đơn vị con) – đại đội tổng hợp.
-- Chế độ: bảng `che_do` + `khung_gio` (một chế độ có nhiều khung giờ: ăn 3 bữa, học sáng / chiều, ngủ trưa / đêm;
-  khung qua nửa đêm như 22:00–05:30 được hỗ trợ).
+- Chế độ: bảng `che_do` + `khung_gio` (một chế độ có nhiều khung giờ: ăn 3 bữa, học sáng / chiều, nghỉ trưa /
+  ngủ đêm; khung qua nửa đêm như 21:30–05:00 được hỗ trợ). Mỗi khung giờ thuộc `mua` = `nong` / `lanh` / `chung`;
+  mùa đang áp dụng lưu ở `thong_tin.mua` (khởi tạo theo tháng: 4–10 là mùa nóng), `Kho.danh_sach_che_do()` trả
+  khung giờ của mùa đó. `che_do.dai_doi_thuc_hien = 0` + `chu_thich`: chế độ vẫn liệt kê (treo quốc kỳ) nhưng không
+  ghi kết quả, không tính tỷ lệ, không nhắc việc. Danh mục mặc định ở `nghiep_vu/che_do_mac_dinh.py`; lược đồ 4 nâng
+  cấp CSDL cũ sang danh mục mới (ẩn "Tăng gia sản xuất", "Ngày kỹ thuật" cũ, giữ kết quả đã ghi).
 - Chốt quân số: bảng `chot_quan_so`, mỗi ngày một bản (chốt lại thì ghi đè). Lưu tổng số và chi tiết JSON
   (từng đơn vị, danh sách vắng kèm tên, đơn vị, lý do) đúng như lúc chốt, để quân nhân chuyển đơn vị hay hồ sơ đổi
   về sau thì số đã chốt vẫn giữ nguyên. Ngày đã chốt, bảng quân số hiện số đã chốt và báo khi vắng mặt thay đổi sau đó.

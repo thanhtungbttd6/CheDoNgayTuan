@@ -430,6 +430,9 @@ class UyQuyenTrangThai(QStyledItemDelegate):
         elif opt.state & QStyle.StateFlag.State_MouseOver:
             p.fillRect(r, Q("#161C15"))
         p.fillRect(QRectF(r.left(), r.bottom() - 1, r.width(), 1), Q(Mau.VIEN))
+        if ma == "khong_ap_dung":  # chế độ đại đội không thực hiện: sọc mờ, không có chip
+            ve_soc(p, r.adjusted(4, 10, -4, -10), Q(Mau.VIEN_SANG, 120), 8, 1)
+            return
         chip = QRectF(0, 0, min(r.width() - 16, 76), 24)
         chip.moveCenter(r.center())
         ve_chip(p, chip, KY_HIEU_TRANG_THAI[ma], MAU_TRANG_THAI[ma], ma == "hoan_thanh")
