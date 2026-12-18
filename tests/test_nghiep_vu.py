@@ -65,3 +65,25 @@ def test_mat_khau():
     bam, muoi = bam_mat_khau("123456")
     assert kiem_tra_mat_khau("123456", bam, muoi)
     assert not kiem_tra_mat_khau("1234567", bam, muoi)
+
+
+def test_ky_hieu_don_vi_nho_truoc_lon_sau():
+    from chedongaytuan.nghiep_vu.danh_muc import ky_hieu_day_du
+    assert ky_hieu_day_du("b2", "a1") == "a1 b2"
+    assert ky_hieu_day_du("a.ĐL", None) == "a.ĐL"
+
+
+def test_lap_ban_chot_va_nhac_chot():
+    from chedongaytuan.nghiep_vu.thong_ke import lap_ban_chot, so_lieu_chot
+    dv = [{"id": 1, "ten": "Trung đội BB1", "ky_hieu": "b1"}, {"id": 2, "ten": "Trung đội BB2", "ky_hieu": "b2"}]
+    qn = [{"id": i, "ho_ten": f"Chiến sĩ B1-0{i}", "don_vi_id": 1 if i < 3 else 2, "trang_thai": "dang_cong_tac"}
+          for i in range(1, 5)]
+    vang = [{"quan_nhan_id": 1, "ly_do": "om", "tu_ngay": "2026-12-01", "den_ngay": None}]
+    ban = lap_ban_chot(date(2026, 12, 2), dv, qn, vang)
+    assert (ban["tong"], ban["co_mat"], ban["vang"]) == (4, 3, 1)
+    assert ban["don_vi"][0]["theo_ly_do"] == {"om": 1} and ban["don_vi"][1]["vang"] == 0
+    assert so_lieu_chot(ban) == so_lieu_chot(lap_ban_chot(date(2026, 12, 2), dv, qn, vang))
+    assert so_lieu_chot(ban) != so_lieu_chot(lap_ban_chot(date(2026, 12, 2), dv, qn, []))
+    nhac = lap_nhac_viec(datetime(2026, 12, 2, 21, 30), [], dv, {}, [], [], da_chot_quan_so=False)
+    assert any(m.tieu_de == "Chưa chốt quân số hôm nay" and m.muc_do == "canh_bao" for m in nhac)
+    assert not lap_nhac_viec(datetime(2026, 12, 2, 21, 30), [], dv, {}, [], [], da_chot_quan_so=True)

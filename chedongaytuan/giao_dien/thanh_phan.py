@@ -10,7 +10,7 @@ from datetime import datetime
 
 from PySide6.QtCore import (QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal,
                             QPropertyAnimation, QAbstractAnimation)
-from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QFont, QLinearGradient, QPainter, QPainterPath,
+from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath,
                            QPen, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QStackedWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QVBoxLayout,
@@ -399,12 +399,16 @@ class ChipTrangThai(QWidget):
     def __init__(self, van_ban: str, mau: str, dac: bool = False, parent=None):
         super().__init__(parent)
         self.van_ban, self.mau, self.dac = van_ban, mau, dac
-        fm = self.fontMetrics()
-        self.setFixedSize(max(44, fm.horizontalAdvance(van_ban) + 26), 22)
+        self.setFixedSize(self._rong(van_ban), 22)
+
+    @staticmethod
+    def _rong(van_ban: str) -> int:
+        fm = QFontMetrics(phong(PHONG_TIEU_DE, 11, QFont.Weight.Bold, gian=1.0))
+        return max(44, fm.horizontalAdvance(van_ban.upper()) + 26)
 
     def dat(self, van_ban: str, mau: str, dac: bool = False):
         self.van_ban, self.mau, self.dac = van_ban, mau, dac
-        self.setFixedWidth(max(44, self.fontMetrics().horizontalAdvance(van_ban) + 26))
+        self.setFixedWidth(self._rong(van_ban))
         self.update()
 
     def paintEvent(self, _):
@@ -508,6 +512,8 @@ class DieuHuong(QWidget):
         self.dang_chon = 0
         self.re_chuot = -1
         self._y = 0.0
+        self.rong_hien: float | None = None  # bề rộng đang lộ ra khi cột trái thu gọn
+        self.do_mo = 1.0                       # 0 = chỉ hiện số thứ tự, 1 = hiện đủ tên phân hệ
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedHeight(self.CAO * len(muc))
@@ -545,7 +551,8 @@ class DieuHuong(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w = self.width()
+        w = min(self.width(), self.rong_hien or self.width())
+        a_ten = max(0.0, min(1.0, (self.do_mo - 0.35) / 0.65))
         # khối chọn trượt
         r = QRectF(12, self._y + 6, w - 24, self.CAO - 12)
         p.fillPath(duong_vat(r, 10, "tl br"), Q(Mau.VANG, 26))
@@ -560,11 +567,13 @@ class DieuHuong(QWidget):
             p.setFont(phong(PHONG_TIEU_DE, 12, QFont.Weight.Bold, gian=1))
             p.setPen(Q(Mau.VANG if chon else (Mau.CHU_PHU if re else Mau.CHU_MO)))
             p.drawText(QRectF(28, y, 30, self.CAO), Qt.AlignmentFlag.AlignVCenter, ma)
+            if a_ten <= 0:
+                continue
             p.setFont(phong(PHONG_TIEU_DE, 13.5, QFont.Weight.DemiBold if chon else QFont.Weight.Medium, gian=1.3))
-            p.setPen(Q(Mau.CHU if chon or re else Mau.CHU_PHU))
-            p.drawText(QRectF(62, y, w - 70, self.CAO), Qt.AlignmentFlag.AlignVCenter, hoa(ten))
+            p.setPen(Q(Mau.CHU if chon or re else Mau.CHU_PHU, int(255 * a_ten)))
+            p.drawText(QRectF(62 - 10 * (1 - a_ten), y, 220, self.CAO), Qt.AlignmentFlag.AlignVCenter, hoa(ten))
             if chon:
-                p.setPen(Q(Mau.VANG))
+                p.setPen(Q(Mau.VANG, int(255 * a_ten)))
                 p.drawText(QRectF(w - 40, y, 20, self.CAO), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, "▸")
 
 

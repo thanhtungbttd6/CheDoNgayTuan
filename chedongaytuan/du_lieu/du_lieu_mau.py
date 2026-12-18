@@ -120,3 +120,11 @@ def nap(kho: Kho, hom_nay: date | None = None, bay_gio: datetime | None = None, 
             for dv in don_vi:
                 r = rd.random()
                 kho.luu_ket_qua(ngay, cd["id"], dv["id"], "hoan_thanh" if r < 0.85 else "chua_hoan_thanh")
+
+    # Sổ chốt quân số 14 ngày trước (chốt lúc 21:15 mỗi ngày); hôm nay để chưa chốt.
+    dang_nhap_cu = kho.nguoi_dung
+    kho.nguoi_dung = {"ho_ten": "Đại úy Nguyễn Văn Chỉ"}
+    for lui in range(14, 0, -1):
+        ngay = hom_nay - timedelta(days=lui)
+        kho.chot_quan_so(ngay, datetime.combine(ngay, datetime.min.time()).replace(hour=21, minute=15))
+    kho.nguoi_dung = dang_nhap_cu

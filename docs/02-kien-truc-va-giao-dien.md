@@ -19,6 +19,9 @@ chedongaytuan/
   ghi theo (ngày, chế độ, đơn vị con) – đại đội tổng hợp.
 - Chế độ: bảng `che_do` + `khung_gio` (một chế độ có nhiều khung giờ: ăn 3 bữa, học sáng / chiều, ngủ trưa / đêm;
   khung qua nửa đêm như 22:00–05:30 được hỗ trợ).
+- Chốt quân số: bảng `chot_quan_so`, mỗi ngày một bản (chốt lại thì ghi đè). Lưu tổng số và chi tiết JSON
+  (từng đơn vị, danh sách vắng kèm tên, đơn vị, lý do) đúng như lúc chốt, để quân nhân chuyển đơn vị hay hồ sơ đổi
+  về sau thì số đã chốt vẫn giữ nguyên. Ngày đã chốt, bảng quân số hiện số đã chốt và báo khi vắng mặt thay đổi sau đó.
 
 ### Báo cáo
 
@@ -44,7 +47,8 @@ nhập liệu nhiều giờ.
 | Nút (`NutLenh`) | Vát góc; `chinh` vàng đặc có sọc nhỏ, `phu` viền, `nguy` đỏ, `ma` trong suốt. Hiệu ứng chuyển màu 160 ms khi rê chuột |
 | Trạng thái | Chip vát góc: HT (đặc rêu), CHT (cam), KTH (đỏ), — (chưa cập nhật) |
 | Số liệu | Thẻ chỉ số có mã (QS-01…), số lớn đếm dần, thanh đoạn kiểu băng đạn nạp dần |
-| Điều hướng | Mã số 01–07 + tên in hoa; khối vàng trượt tới mục chọn |
+| Điều hướng | Mã số 01–07 + tên in hoa; khối vàng trượt tới mục chọn. Cột trái tự thu gọn còn dải 84 px (huy hiệu + số thứ tự); lia chuột vào thì trượt mở 268 px đè lên nội dung (300 ms), nội dung tối nhẹ và có bóng đổ; rời chuột hoặc chọn xong thì thu lại |
+| Bảng sắp xếp | `tao_bang(..., sap_xep=True)`: tiêu đề `TieuDeSapXep` luôn hiện cặp mũi tên ▲▼ ở mọi cột, cột đang sắp xếp sáng vàng đúng chiều |
 | Hiệu ứng | Chuyển trang: hiện dần + vạch quét vàng từ trên xuống; chấm lan tỏa "đang diễn ra"; màn đăng nhập có minh hoạ sổ theo dõi chế độ được đánh dấu dần, chỉ số quân số đếm lên, biểu đồ có mặt 7 ngày; thông báo nổi góc phải |
 | Thanh trên | Chế độ đang diễn ra và chế độ tiếp theo (tính từ thời gian biểu), đồng hồ có giây |
 

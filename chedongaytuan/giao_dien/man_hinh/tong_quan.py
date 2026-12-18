@@ -319,7 +319,8 @@ class ManHinhTongQuan(ManHinh):
             w = self.vung_nhac.takeAt(0).widget()
             if w:
                 w.deleteLater()
-        nhac = lap_nhac_viec(bay_gio, che_do_ngay, don_vi, ket_qua, vang, quan_nhan)
+        nhac = lap_nhac_viec(bay_gio, che_do_ngay, don_vi, ket_qua, vang, quan_nhan,
+                             da_chot_quan_so=kho.lay_chot(hom_nay) is not None)
         for m in nhac[:5]:
             self.vung_nhac.addWidget(TheNhac(m))
         if not nhac:

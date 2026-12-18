@@ -101,7 +101,7 @@ class BaoCaoQuanSo(MauBaoCao):
             hang_tong = ["Cộng", tong.tong, tong.co_mat, tong.vang, *[tong.theo_ly_do[m] for m in ly_do],
                          f"{tong.ti_le:.1%}"]
             cot = ["Đơn vị", "Tổng", "Có mặt", "Vắng", *cot_ly_do, "Tỷ lệ có mặt"]
-            ghi_chu = [f"{v['ho_ten']} ({v['ky_hieu_don_vi']}) – {dm.nhan(dm.LY_DO_VANG, v['ly_do'])}"
+            ghi_chu = [f"{v['ho_ten']} ({dm.ky_hieu_day_du(v['ky_hieu_don_vi'], v.get('tieu_doi'))}) – {dm.nhan(dm.LY_DO_VANG, v['ly_do'])}"
                        for v in kho.danh_sach_vang(tu)]
             return self._bang(kho, ts, "BÁO CÁO QUÂN SỐ", cot, hang, hang_tong,
                               ["Danh sách vắng mặt: " + ("; ".join(ghi_chu) if ghi_chu else "không")])

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-PHIEN_BAN_LUOC_DO = 2
+PHIEN_BAN_LUOC_DO = 3
 
 LUOC_DO = """
 CREATE TABLE IF NOT EXISTS thong_tin (
@@ -83,6 +83,17 @@ CREATE TABLE IF NOT EXISTS ket_qua_che_do (
     UNIQUE (ngay, che_do_id, don_vi_id)
 );
 
+-- Chốt quân số theo ngày: mỗi ngày một bản, lưu nguyên số liệu lúc chốt (JSON) để tra cứu về sau.
+CREATE TABLE IF NOT EXISTS chot_quan_so (
+    ngay TEXT PRIMARY KEY,
+    tong INTEGER NOT NULL,
+    co_mat INTEGER NOT NULL,
+    vang INTEGER NOT NULL,
+    chi_tiet TEXT NOT NULL,           -- JSON: từng đơn vị + danh sách vắng
+    nguoi_chot TEXT NOT NULL DEFAULT '',
+    chot_luc TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS nguoi_dung (
     ten_dang_nhap TEXT PRIMARY KEY,
     ho_ten TEXT NOT NULL,
@@ -116,3 +127,4 @@ def _nang_cap(ket_noi: sqlite3.Connection) -> None:
     cot = {h[1] for h in ket_noi.execute("PRAGMA table_info(quan_nhan)")}
     if "tieu_doi" not in cot:  # lược đồ 1 → 2
         ket_noi.execute("ALTER TABLE quan_nhan ADD COLUMN tieu_doi TEXT")
+    # lược đồ 2 → 3: bảng chot_quan_so được tạo bởi LUOC_DO (CREATE TABLE IF NOT EXISTS)

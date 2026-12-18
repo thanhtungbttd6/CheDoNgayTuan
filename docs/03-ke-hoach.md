@@ -6,6 +6,8 @@
 - Danh mục 11 chế độ ngày + 3 chế độ tuần, nhiều khung giờ / chế độ, sửa được trên giao diện.
 - 8 màn hình: đăng nhập / thiết lập lần đầu, tổng quan, quân nhân, quân số, chế độ ngày, chế độ tuần, báo cáo, danh mục.
 - 4 mẫu báo cáo tạm thời, xuất Excel và Word.
+- Chốt quân số ngày và sổ các ngày đã chốt (màn hình Quân số); nhắc "chưa chốt quân số" ở Tổng quan.
+- Cột chức năng tự thu gọn / mở khi lia chuột; bảng quân nhân sắp xếp theo cột.
 - Test nghiệp vụ, dữ liệu, báo cáo, mở thử mọi màn hình; CI Windows chạy test trong venv và chụp ảnh giao diện.
 
 ## Việc tiếp theo
@@ -13,7 +15,7 @@
 1. **Biểu mẫu báo cáo chính thức** (chờ đơn vị gửi file mẫu) → bộ điền dữ liệu vào file mẫu .xlsx / .docx.
 2. Tinh chỉnh danh sách và giờ của 11 + 3 chế độ theo thực tế; thời gian biểu mùa hè / mùa đông.
 3. Hoàn thiện hồ sơ quân nhân theo trường đơn vị yêu cầu; nhập danh sách từ Excel.
-4. Chốt quân số trong ngày (khoá số liệu đã báo cáo), lịch sử biến động.
+4. Báo cáo quân số lấy từ số đã chốt; lịch sử biến động quân số (chuyển đơn vị, ra quân...).
 5. Biểu đồ xu hướng tỷ lệ có mặt / hoàn thành chế độ (vẽ bằng QPainter, không thư viện ngoài).
 6. Nhiều tài khoản (chỉ huy, văn thư), nhật ký thay đổi.
 7. Khi phần mềm hoàn thiện: đóng gói .exe (PyInstaller), thử trên máy thật của đơn vị, viết hướng dẫn sử dụng.
