@@ -1,0 +1,35 @@
+name: dong-goi-demo
+
+# Đóng gói bản demo gửi khách hàng (thư mục chạy được ngay trên Windows, nén .zip).
+# Chạy tay trong tab Actions, hoặc tự chạy khi sửa các file đóng gói.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, "claude/**"]
+    paths:
+      - "chedongaytuan/ban_demo.py"
+      - "chedongaytuan/cong_cu/dong_goi_demo.py"
+      - "requirements-dong-goi.txt"
+      - ".github/workflows/dong-goi-demo.yml"
+
+jobs:
+  dong-goi:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tạo môi trường ảo và cài thư viện
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements-dong-goi.txt
+      - name: Đóng gói và chạy thử bản đóng gói
+        run: .venv\Scripts\python -m chedongaytuan.cong_cu.dong_goi_demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CheDoNgayTuan-Demo
+          path: dong-goi/*.zip
+          compression-level: 0

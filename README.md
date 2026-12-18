@@ -62,7 +62,15 @@ Dữ liệu mẫu (tên giả ghép ngẫu nhiên): C bộ (ct, pct, ctv, ctv/p,
 Lần đầu chạy không có dữ liệu mẫu, màn hình đăng nhập chuyển thành **thiết lập lần đầu** (tên đại đội,
 cấp trên, tài khoản chỉ huy). Muốn làm lại từ đầu: xoá thư mục `du-lieu`.
 
-Đóng gói thành file .exe để triển khai sẽ làm khi phần mềm hoàn thiện.
+Đóng gói thành file .exe để triển khai chính thức sẽ làm khi phần mềm hoàn thiện.
+
+**Bản demo gửi khách hàng** (giải nén là chạy, không cần cài Python, tự có dữ liệu mẫu): chạy workflow
+`dong-goi-demo` trong tab Actions của GitHub rồi tải file zip, hoặc trên máy Windows:
+
+```bash
+python -m pip install -r requirements-dong-goi.txt
+python -m chedongaytuan.cong_cu.dong_goi_demo      # → dong-goi/CheDoNgayTuan-Demo-<ngày>.zip
+```
 
 ## Công nghệ
 

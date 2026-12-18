@@ -34,7 +34,10 @@ python -m pytest -q                               # test (giao diện chạy off
 python -m chedongaytuan.cong_cu.chup_giao_dien    # chụp ảnh mọi màn hình vào anh-giao-dien/
 ```
 
-Chưa đóng gói .exe ở giai đoạn này (sẽ làm khi phần mềm hoàn thiện). Không thêm script .ps1 / .bat.
+Bản cài chính thức (.exe) làm khi phần mềm hoàn thiện. Riêng **bản demo gửi khách** đóng gói bằng
+`python -m chedongaytuan.cong_cu.dong_goi_demo` (cần Windows, `requirements-dong-goi.txt`) hoặc workflow
+`dong-goi-demo` trên GitHub Actions; bản demo tự nạp dữ liệu mẫu lần đầu và lưu dữ liệu ở `du-lieu/` cạnh file chạy.
+Không thêm script .ps1 / .bat.
 
 Dữ liệu mặc định ở `du-lieu/` tại gốc dự án; đặt `CDNT_THU_MUC_DU_LIEU` để dùng thư mục khác.
 

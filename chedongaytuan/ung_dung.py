@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from PySide6.QtWidgets import QApplication
@@ -19,7 +20,22 @@ def tao_app(argv: list[str] | None = None) -> QApplication:
     nap_phong_chu()
     app.setFont(phong(co=14))
     app.setStyleSheet(QSS)
+    app.setWindowIcon(bieu_tuong())
     return app
+
+
+def bieu_tuong(co: int = 256):
+    """Biểu tượng phần mềm: huy hiệu vẽ bằng QPainter (dùng cho cửa sổ và file .ico khi đóng gói)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QIcon, QPixmap
+
+    from chedongaytuan.giao_dien.thanh_phan import HuyHieu
+
+    hh = HuyHieu(co)
+    anh = QPixmap(co, co)
+    anh.fill(Qt.GlobalColor.transparent)
+    hh.render(anh)
+    return QIcon(anh)
 
 
 def chay(argv: list[str] | None = None) -> int:
@@ -48,6 +64,9 @@ def chay(argv: list[str] | None = None) -> int:
     dang_nhap.thanh_cong.connect(vao)
     dang_nhap.resize(1280, 760)
     dang_nhap.show()
+    if os.environ.get("CDNT_TU_THOAT_SAU_MS"):  # chạy thử bản đóng gói: mở xong tự đóng
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(int(os.environ["CDNT_TU_THOAT_SAU_MS"]), app.quit)
     ma = app.exec()
     kho.dong()
     return ma
