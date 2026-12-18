@@ -20,6 +20,9 @@ from chedongaytuan.ung_dung import tao_app  # noqa: E402
 
 
 def main() -> int:
+    # Console Windows mặc định cp1252 không in được tiếng Việt.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ra = Path(sys.argv[1] if len(sys.argv) > 1 else "anh-giao-dien")
     ra.mkdir(parents=True, exist_ok=True)
     ti_le = float(os.environ.get("CDNT_TI_LE", "1"))
