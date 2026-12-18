@@ -1,111 +1,78 @@
 # CLAUDE.md – Hướng dẫn làm việc với mã nguồn
 
-Tài liệu này dành cho Claude Code (và lập trình viên) khi làm việc trong repository. Đọc hết trước khi sửa mã.
+Đọc hết trước khi sửa mã.
 
 ## 1. Dự án là gì
 
-Phần mềm Windows **quản lý quân số và duy trì chế độ ngày, tuần** tại đơn vị cơ sở trong Quân đội:
-hồ sơ quân nhân, quân số có mặt / vắng mặt, kết quả thực hiện chế độ ngày / tuần, giao việc từ cấp trên xuống
-cấp dưới, nhắc việc, thống kê, báo cáo.
+Phần mềm **quản lý quân số và duy trì chế độ ngày, tuần cấp Đại đội**, chạy **offline trên một máy**.
+Đại đội nhập và tổng hợp luôn dữ liệu của ban chỉ huy và các trung đội; báo cáo lên cấp trên bằng cách
+**xuất file Excel / Word**. Không đồng bộ giữa các máy.
 
-- **Phiên bản 1:** 3 cấp **Trung đội → Đại đội → Tiểu đoàn**. Mỗi đơn vị có một máy (một "nút").
-- **Môi trường triển khai:** mạng LAN nội bộ quân sự, **tuyệt đối không có Internet**.
-- Yêu cầu gốc của khách hàng: `docs/01-phan-tich-yeu-cau.md`. Kế hoạch: `docs/04-ke-hoach-phien-ban-1.md`.
+- Yêu cầu gốc: `docs/01-phan-tich-yeu-cau.md` (mục 0 ghi rõ phạm vi mới). Kế hoạch: `docs/03-ke-hoach.md`.
+- Bản C#/.NET đồng bộ LAN 3 cấp trước đây đã bỏ; chỉ còn trong lịch sử git.
 
-## 2. RÀNG BUỘC BẮT BUỘC (không được vi phạm)
+## 2. RÀNG BUỘC BẮT BUỘC
 
-1. **Không kết nối Internet dưới bất kỳ hình thức nào khi chạy.** Không telemetry, không tự cập nhật,
-   không gọi API ngoài, không tải font / ảnh / script từ CDN, không bản đồ trực tuyến, không dịch vụ đám mây.
-2. **Mọi kết nối mạng phải đi qua `CheDoNgayTuan.Sync`** và qua chốt `BaoVeMangNoiBo`
-   (chỉ IP nội bộ: 10/8, 172.16/12, 192.168/16, 169.254/16, loopback, IPv6 ULA / link-local).
-   Không tạo `HttpClient` / socket ở chỗ khác.
-3. **Mọi gói tin đồng bộ phải mã hoá** bằng `MaHoaGoiTin` (AES-256-GCM, khoá chung của Tiểu đoàn).
-4. **Không thêm gói NuGet** có hành vi gọi ra ngoài (analytics, crash report, license check online...).
-   Gói mới phải khai báo phiên bản trong `Directory.Packages.props` và ghi lý do trong PR.
-5. **Không đưa dữ liệu thật lên git**: file `*.db`, `appsettings.Local.json`, khoá bí mật, danh sách quân nhân.
-   Dữ liệu mẫu chỉ dùng tên giả ("Chiến sĩ B1-01").
-6. Giao diện và thông báo cho người dùng viết **tiếng Việt có dấu**.
+1. **Không kết nối mạng dưới bất kỳ hình thức nào**: không telemetry, không tự cập nhật, không tải font / ảnh /
+   script từ Internet, không gọi API. Không dùng `QtNetwork`, `urllib`, `requests`, socket.
+2. Mọi tài nguyên (phông chữ, biểu tượng) phải nằm trong `chedongaytuan/tai_nguyen` hoặc vẽ bằng `QPainter`.
+3. **Không thêm gói** có hành vi gọi ra ngoài. Gói mới ghim phiên bản trong `requirements.txt` / `pyproject.toml`
+   và ghi lý do trong PR.
+4. **Không đưa dữ liệu thật lên git**: `*.db`, thư mục `du-lieu/`, file báo cáo xuất ra. Dữ liệu mẫu chỉ dùng
+   tên giả ("Chiến sĩ B1-01").
+5. Giao diện và thông báo viết **tiếng Việt có dấu**.
 
 ## 3. Lệnh thường dùng
 
-```powershell
-dotnet build CheDoNgayTuan.sln                 # build toàn bộ (WPF chỉ build được trên Windows)
-dotnet test CheDoNgayTuan.sln                  # chạy test
-dotnet run --project src/CheDoNgayTuan.App     # chạy ứng dụng (Windows)
-./scripts/gia-lap-lan.ps1                      # giả lập LAN 3 cấp trên 1 máy (không cần mạng)
-./scripts/dong-goi-offline.ps1                 # đóng gói bản self-contained để chép USB
-
-# Migration CSDL (sau khi sửa thực thể / AppDbContext)
-dotnet tool restore
-dotnet ef migrations add <TenMigration> --project src/CheDoNgayTuan.Data --output-dir Migrations
+```bash
+pip install -r requirements-dev.txt
+python -m chedongaytuan --du-lieu-mau                      # chạy (tài khoản mẫu chihuy / 123456)
+python -m pytest -q                                        # test (giao diện chạy offscreen)
+QT_QPA_PLATFORM=offscreen python scripts/chup_giao_dien.py anh-giao-dien
+./scripts/dong_goi.ps1                                     # Windows: đóng gói PyInstaller để chép USB
 ```
 
-Trên Linux/macOS: chỉ build / test được `Core`, `Data`, `Sync`, test và `LanSimulator`
-(`dotnet test tests/CheDoNgayTuan.Sync.Tests`). Project WPF cần Windows (CI GitHub chạy `windows-latest`).
+Dữ liệu mặc định ở `du-lieu/` cạnh chương trình; đặt `CDNT_THU_MUC_DU_LIEU` để dùng thư mục khác.
 
-## 4. Cấu trúc giải pháp
+## 4. Cấu trúc
 
-| Project | Vai trò | Phụ thuộc |
+| Thư mục | Vai trò | Được phụ thuộc vào |
 |---|---|---|
-| `src/CheDoNgayTuan.Core` | Thực thể nghiệp vụ, phân quyền, thống kê, nhắc việc, băm mật khẩu. **Thuần C#, không I/O.** | – |
-| `src/CheDoNgayTuan.Data` | EF Core + SQLite, nhật ký thay đổi, dịch vụ nạp dữ liệu, khởi tạo. | Core |
-| `src/CheDoNgayTuan.Sync` | Lõi đồng bộ, mã hoá, chốt mạng nội bộ, kênh HTTP LAN, máy chủ Kestrel nhúng. | Data |
-| `src/CheDoNgayTuan.App` | Ứng dụng WPF (MVVM, CommunityToolkit.Mvvm). | Sync |
-| `tools/CheDoNgayTuan.LanSimulator` | Giả lập 7 máy 3 cấp trên loopback để thử đồng bộ không cần LAN. | Sync |
-| `tests/*` | xUnit. `Sync.Tests` dựng 4 nút SQLite thật trong thư mục tạm. | |
+| `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định, thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
+| `chedongaytuan/du_lieu` | SQLite (`csdl.py` lược đồ), `kho.py` mọi truy vấn, `du_lieu_mau.py` | nghiep_vu |
+| `chedongaytuan/bao_cao` | Mẫu báo cáo → `BangBaoCao` → `excel.py` / `word.py` | du_lieu, nghiep_vu |
+| `chedongaytuan/giao_dien` | PySide6: `chu_de.py` (màu, phông, QSS), `thanh_phan.py` (thành phần tự vẽ), `man_hinh/*` | tất cả |
 
-Chiều phụ thuộc chỉ đi một hướng: `App → Sync → Data → Core`. Không để Core tham chiếu EF / WPF.
+Chiều phụ thuộc một hướng: `giao_dien → bao_cao → du_lieu → nghiep_vu`. Giao diện **không viết SQL**, chỉ gọi `Kho`.
 
-## 5. Quy ước đặt tên
+## 5. Quy ước
 
-- **Miền nghiệp vụ dùng tiếng Việt không dấu, PascalCase**: `DonVi`, `QuanNhan`, `VangMat`, `CheDoMau`,
-  `KetQuaCheDo`, `NhiemVu`, `TienDoNhiemVu`, `XacNhanQuanSo`… để khớp thuật ngữ khách hàng.
-- Hậu tố kỹ thuật giữ tiếng Anh: `...ViewModel`, `...View`, `...Window`, `...Tests`, `AppDbContext`.
-- Bảng thuật ngữ: Trung đội = platoon, Đại đội = company, Tiểu đoàn = battalion, quân số = headcount,
-  chế độ ngày/tuần = daily/weekly routine, giao việc = task assignment, đồng bộ = sync, nút/máy = node.
-- Namespace kiểu file-scoped. Bật `Nullable`. Hàm async có hậu tố `Async` và nhận `CancellationToken`.
+- Tên miền nghiệp vụ **tiếng Việt không dấu, snake_case** cho hàm / biến / cột (`quan_nhan`, `ket_qua_che_do`,
+  `tinh_quan_so`), **PascalCase** cho lớp (`ManHinhQuanSo`, `TheChiSo`). Mã lưu CSDL là chuỗi không dấu ổn định
+  (`hoan_thanh`, `phep`...), nhãn hiển thị lấy từ `nghiep_vu/danh_muc.py`.
+- Ngày lưu ISO `YYYY-MM-DD`, giờ `HH:MM`. Không đổi mã đã lưu trong CSDL.
+- Đổi lược đồ CSDL: tăng `PHIEN_BAN_LUOC_DO` và viết bước nâng cấp trong `csdl.mo()` (không xoá dữ liệu cũ).
 
-## 6. Mô hình dữ liệu & đồng bộ – quy tắc PHẢI nhớ
+## 6. Giao diện – hệ thiết kế "Sở chỉ huy"
 
-- Mọi bản ghi cần đồng bộ kế thừa `ThucTheDongBo` (Id Guid, `DonViSoHuuId`, `PhienBan`, `DaXoa`...).
-- **Một bản ghi chỉ có một nơi ghi** = máy của đơn vị sở hữu (`DonViSoHuuId`). Cấp trên chỉ đọc bản sao.
-  Vì vậy không có xung đột ghi; bản có `PhienBan` lớn hơn thắng.
-  - Cấp trên giao việc → `NhiemVu` do cấp trên sở hữu. Cấp dưới báo tiến độ → `TienDoNhiemVu` riêng do cấp dưới sở hữu.
-  - Cần cho cấp trên "sửa" dữ liệu cấp dưới? → tạo **bản ghi mới do cấp trên sở hữu** (ví dụ bản ghi xác nhận),
-    không sửa trực tiếp bản ghi của cấp dưới.
-- **Không xoá cứng**: `Remove()` được `AppDbContext` tự chuyển thành `DaXoa = true` để lan truyền việc xoá.
-- `PhienBan`, `CapNhatLucUtc`, `CapNhatBoi` và **nhật ký thay đổi** (`BanGhiThayDoi`) do `AppDbContext.SaveChanges`
-  tự ghi. Không tự gán tay các trường này trong code nghiệp vụ.
-- Chiều lên: thay đổi của đơn vị mình + cấp dưới. Chiều xuống: thay đổi do cấp trên sở hữu, lọc theo `PhamViNhanId`.
-- Cấp dưới luôn là bên **chủ động** kết nối lên cấp trên (cấp trên không cần biết IP cấp dưới).
-- Chi tiết giao thức: `docs/03-giao-thuc-dong-bo.md`.
+Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
+- Chỉ dùng màu trong `Mau` (`chu_de.py`); vàng hiệu lệnh `VANG` cho hành động chính / mục đang chọn, đỏ `DO` chỉ cho báo động.
+- Chữ tiêu đề, nhãn, số: Chakra Petch (in hoa, giãn chữ qua `phong_nhan`). Nội dung: Barlow Semi Condensed.
+  Huy hiệu / chữ lớn: Saira Stencil One. Không dùng phông hệ thống.
+- Dùng thành phần có sẵn: `KhungVat`, `NutLenh`, `TheChiSo`, `ThanhDoan`, `BoChon`, `TieuDeTrang`, `truong()`,
+  `tao_bang()`. Góc vát 45°, không bo tròn.
+- QSS không được đặt `font-family` / `font-size` cho `*` (sẽ đè phông đặt bằng `setFont`).
+- Màn hình mới: kế thừa `ManHinh`, cài `lam_moi()`, thêm vào `PHAN_HE` và danh sách trong `CuaSoChinh`.
+- Sau khi sửa giao diện: chạy `scripts/chup_giao_dien.py` và xem ảnh.
 
-### Thêm một loại dữ liệu đồng bộ mới
+## 7. Kiểm thử
 
-1. Tạo lớp trong `Core/DomainModel` kế thừa `ThucTheDongBo`; nếu chỉ gửi xuống một đơn vị thì override `PhamViNhanId`.
-2. Đăng ký tên ổn định trong `DanhSachThucTheDongBo` (**không bao giờ đổi tên đã đăng ký**).
-3. Thêm `DbSet` + index trong `AppDbContext`, tạo migration.
-4. Viết test trong `tests/CheDoNgayTuan.Sync.Tests` chứng minh bản ghi đi đúng chiều và bị từ chối khi sai chủ sở hữu.
-
-Dữ liệu chỉ lưu cục bộ (không đồng bộ), ví dụ `NguoiDung`: **không** kế thừa `ThucTheDongBo`.
-
-## 7. Giao diện (WPF)
-
-- MVVM: View (`Views/*.xaml`) chỉ binding; logic ở `ViewModels/*` kế thừa `ViewModelCoBan`.
-- Mỗi thao tác ghi phải kiểm tra quyền qua `PhanQuyen` (`YeuCauQuyen(...)`) **trước** khi ghi.
-- Mở `AppDbContext` ngắn hạn: `await using var db = Phien.TaoDb();` trong từng thao tác.
-- Hiển thị enum bằng converter `EnumSangChu` / `HienThi.Chu(...)` (tiếng Việt có dấu).
-- Không dùng tài nguyên trực tuyến (font web, ảnh URL). Biểu đồ: dùng thư viện vẽ cục bộ (xem kế hoạch).
-
-## 8. Kiểm thử
-
-- Logic nghiệp vụ mới trong Core → test trong `CheDoNgayTuan.Core.Tests` (không cần CSDL).
-- Bất kỳ thay đổi nào ở Data / Sync → chạy `CheDoNgayTuan.Sync.Tests` (dựng 3 cấp thật bằng SQLite tạm).
-- Trước khi kết thúc một thay đổi về đồng bộ: chạy thêm `LanSimulator` và xem bảng quân số tại Tiểu đoàn.
+- Logic mới trong `nghiep_vu` → test trong `tests/test_nghiep_vu.py` (không cần CSDL / Qt).
+- Thay đổi `du_lieu` / `bao_cao` → test với fixture `kho` (SQLite tạm).
+- `tests/test_giao_dien.py` mở mọi màn hình offscreen – phải luôn qua.
 - Không tắt / bỏ qua test để cho qua CI.
 
-## 9. Điều chưa làm (đừng giả định đã có)
+## 8. Chưa làm (đừng giả định đã có)
 
-Xem mục "Chưa làm" trong `docs/04-ke-hoach-phien-ban-1.md`: quản lý tài khoản trên giao diện, xuất báo cáo
-Excel/PDF theo biểu mẫu, biểu đồ, đồng bộ qua USB/thư mục chia sẻ, tự dò máy cấp trên (UDP), chuẩn kết nối Đề án 33,
-điều chuyển quân nhân giữa hai đơn vị, nhiều máy cho cùng một đơn vị.
+Biểu mẫu báo cáo chính thức (đang chờ đơn vị gửi), nhiều tài khoản / phân quyền, biểu đồ, nhập danh sách từ Excel,
+thời gian biểu mùa đông / mùa hè, nhật ký thay đổi, in trực tiếp. Xem `docs/03-ke-hoach.md`.

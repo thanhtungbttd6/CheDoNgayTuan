@@ -6,36 +6,32 @@ on:
   pull_request:
 
 jobs:
-  build-test:
-    # WPF chỉ build được trên Windows.
+  kiem-thu:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-python@v5
         with:
-          dotnet-version: 10.0.x
-      - name: Restore
-        run: dotnet restore CheDoNgayTuan.sln
-      - name: Build
-        run: dotnet build CheDoNgayTuan.sln -c Release --no-restore
-      - name: Test
-        run: dotnet test CheDoNgayTuan.sln -c Release --no-build --verbosity normal
-      - name: Giả lập LAN 3 cấp
-        run: dotnet run --project tools/CheDoNgayTuan.LanSimulator -c Release --no-build -- --thu-muc ${{ runner.temp }}/sim-data
+          python-version: "3.12"
+      - name: Cài phụ thuộc
+        run: pip install -r requirements-dev.txt
+      - name: Kiểm thử
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
       - name: Chụp ảnh giao diện
-        timeout-minutes: 4
-        run: dotnet run --project tools/CheDoNgayTuan.ChupGiaoDien -c Release --no-build -- ${{ runner.temp }}/anh-giao-dien
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python scripts/chup_giao_dien.py ${{ runner.temp }}/anh-giao-dien
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: anh-giao-dien
           path: ${{ runner.temp }}/anh-giao-dien
-      - name: In ảnh giao diện ra log (dạng base64, để xem lại khi không tải được artifact)
+      - name: Đóng gói thử
         shell: pwsh
-        run: |
-          Get-ChildItem "${{ runner.temp }}/anh-giao-dien" -Filter *.png | ForEach-Object {
-            Write-Output "===ANH-BAT-DAU $($_.Name)==="
-            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
-            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
-            Write-Output "===ANH-KET-THUC==="
-          }
+        run: ./scripts/dong_goi.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CheDoNgayTuan-windows
+          path: dist/CheDoNgayTuan
