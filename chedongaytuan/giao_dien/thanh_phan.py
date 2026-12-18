@@ -125,7 +125,7 @@ class HuyHieu(QWidget):
 
 # =============================================================================== khung vát góc
 class KhungVat(QFrame):
-    """Tấm nội dung vát góc, có thanh tiêu đề kiểu "// MÃ  TIÊU ĐỀ" và ngoặc góc kính ngắm."""
+    """Tấm nội dung vát góc, có thanh tiêu đề (dấu vuông vàng + tên in hoa) và ngoặc góc kính ngắm."""
 
     def __init__(self, tieu_de: str = "", ma: str = "", parent=None, le: int = 18, nhan_manh: bool = False):
         super().__init__(parent)
@@ -139,9 +139,11 @@ class KhungVat(QFrame):
         self.thanh_tieu_de = QHBoxLayout()
         self.thanh_tieu_de.setSpacing(10)
         if tieu_de:
-            self._nhan_ma = nhan(f"// {ma}" if ma else "//", phong_nhan(10.5), Mau.VANG)
+            dau = QWidget()
+            dau.setFixedSize(8, 8)
+            dau.setStyleSheet(f"background: {Mau.VANG};")
             self._nhan_td = nhan(hoa(tieu_de), phong(PHONG_TIEU_DE, 14, QFont.Weight.DemiBold, gian=1.2), Mau.CHU)
-            self.thanh_tieu_de.addWidget(self._nhan_ma)
+            self.thanh_tieu_de.addWidget(dau)
             self.thanh_tieu_de.addWidget(self._nhan_td)
             self.thanh_tieu_de.addStretch(1)
             bo.addLayout(self.thanh_tieu_de)
@@ -620,54 +622,120 @@ class ChamNhay(QWidget):
         p.drawEllipse(c, 3.5, 3.5)
 
 
-# =============================================================================== radar (màn đăng nhập)
-class Radar(QWidget):
-    """Màn radar quét – hiệu ứng nền màn hình đăng nhập."""
+# =============================================================================== minh hoạ (màn đăng nhập)
+class MinhHoaTheoDoi(QWidget):
+    """Minh hoạ động cho màn đăng nhập: sổ theo dõi 11 chế độ được đánh dấu dần, chỉ số quân số đếm lên,
+    biểu đồ tỷ lệ có mặt 7 ngày. Lặp lại mỗi vòng ~8 giây."""
+
+    CHE_DO = ["Báo thức", "Thể dục sáng", "Kiểm tra sáng", "Ăn uống", "Học tập", "Bảo quản VKTB",
+              "Ngủ nghỉ", "Thể thao", "Tăng gia", "Đọc báo, nghe tin", "Điểm danh"]
+    DON_VI = ["C bộ", "b1", "b2", "b3", "a.CO", "a.ĐL"]
+    TI_LE_7_NGAY = [0.93, 0.95, 0.91, 0.96, 0.94, 0.97, 0.95]
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._goc = 0.0
-        self._hieu_ung = QVariantAnimation(self, startValue=0.0, endValue=360.0, duration=4200, loopCount=-1)
-        self._hieu_ung.valueChanged.connect(lambda v: (setattr(self, "_goc", float(v)), self.update()))
+        self._t = 0.0
+        self._hieu_ung = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=8000, loopCount=-1)
+        self._hieu_ung.valueChanged.connect(lambda v: (setattr(self, "_t", float(v)), self.update()))
         self._hieu_ung.start()
-        self.diem = [(0.35, 40), (0.62, 130), (0.8, 215), (0.5, 300), (0.25, 250)]
+        # ô "chưa đạt" cố định để minh hoạ
+        self._chua_dat = {(1, 3), (4, 5), (8, 2)}
+
+    def dat_thoi_diem(self, t: float) -> None:
+        """Dừng hiệu ứng ở một thời điểm (dùng khi chụp ảnh)."""
+        self._hieu_ung.stop()
+        self._t = t
+        self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        c = QPointF(self.width() / 2, self.height() / 2)
-        R = min(self.width(), self.height()) / 2 - 10
-        p.setPen(QPen(Q(Mau.REU, 60), 1))
-        for k in (0.25, 0.5, 0.75, 1.0):
-            p.drawEllipse(c, R * k, R * k)
-        p.drawLine(QPointF(c.x() - R, c.y()), QPointF(c.x() + R, c.y()))
-        p.drawLine(QPointF(c.x(), c.y() - R), QPointF(c.x(), c.y() + R))
-        p.setPen(QPen(Q(Mau.REU, 90), 1))
-        for d in range(0, 360, 10):
-            g = math.radians(d)
-            dai = 10 if d % 30 == 0 else 5
-            p.drawLine(QPointF(c.x() + (R - dai) * math.cos(g), c.y() + (R - dai) * math.sin(g)),
-                       QPointF(c.x() + R * math.cos(g), c.y() + R * math.sin(g)))
-        quet = QConicalGradient(c, -self._goc)
-        quet.setColorAt(0.0, Q(Mau.REU, 140))
-        quet.setColorAt(0.12, Q(Mau.REU, 0))
-        quet.setColorAt(1.0, Q(Mau.REU, 0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(quet))
-        p.drawEllipse(c, R, R)
-        g = math.radians(self._goc)
-        p.setPen(QPen(Q(Mau.REU, 220), 1.5))
-        p.drawLine(c, QPointF(c.x() + R * math.cos(-g), c.y() + R * math.sin(-g)))
-        for kc, goc in self.diem:
-            lech = (self._goc - goc) % 360
-            sang = max(0.0, 1 - lech / 300)
-            if sang <= 0:
-                continue
-            gr = math.radians(goc)
-            d = QPointF(c.x() + R * kc * math.cos(-gr), c.y() + R * kc * math.sin(-gr))
-            p.setBrush(Q(Mau.VANG, int(255 * sang)))
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawEllipse(d, 3.5, 3.5)
+        w = self.width()
+        tien = min(1.0, self._t / 0.7)                       # 0 → 1 trong 70% đầu vòng
+        mo = 1.0 if self._t < 0.9 else max(0.0, 1 - (self._t - 0.9) / 0.1)  # mờ dần cuối vòng
+        tien_muot = 1 - (1 - tien) ** 3
+
+        # ---- hàng chỉ số
+        chi_so = [("Quân số", 101, "", Mau.CHU), ("Có mặt", 96, "", Mau.REU), ("Hoàn thành chế độ", 94, "%", Mau.VANG)]
+        rong_o = (w - 24) / 3
+        for i, (ten, gia_tri, hau_to, mau) in enumerate(chi_so):
+            r = QRectF(i * (rong_o + 12), 0, rong_o, 74)
+            p.fillPath(duong_vat(r, 10, "tr"), Q(Mau.NEN_TAM, 230))
+            p.setPen(QPen(Q(Mau.VIEN), 1))
+            p.drawPath(duong_vat(r, 10, "tr"))
+            p.fillRect(QRectF(r.left(), r.top() + 12, 3, 22), Q(mau))
+            p.setFont(phong_nhan(10))
+            p.setPen(Q(Mau.CHU_PHU))
+            p.drawText(QRectF(r.left() + 16, r.top() + 8, r.width() - 20, 18), Qt.AlignmentFlag.AlignVCenter, hoa(ten))
+            p.setFont(phong_so(30))
+            p.setPen(Q(mau, int(255 * mo)))
+            p.drawText(QRectF(r.left() + 14, r.top() + 26, r.width() - 20, 42), Qt.AlignmentFlag.AlignVCenter,
+                       f"{round(gia_tri * tien_muot)}{hau_to}")
+
+        # ---- sổ theo dõi chế độ
+        y0 = 92
+        cao_hang = 21
+        cot_ten = 150
+        rong_bang = w * 0.64
+        rong_cot = (rong_bang - cot_ten) / len(self.DON_VI)
+        khung = QRectF(0, y0, rong_bang, 34 + cao_hang * len(self.CHE_DO) + 10)
+        p.fillPath(duong_vat(khung, 12, "tl br"), Q(Mau.NEN_TAM, 230))
+        p.setPen(QPen(Q(Mau.VIEN), 1))
+        p.drawPath(duong_vat(khung, 12, "tl br"))
+        p.setFont(phong_nhan(10))
+        p.setPen(Q(Mau.VANG))
+        p.drawText(QRectF(14, y0 + 6, cot_ten, 20), Qt.AlignmentFlag.AlignVCenter, "CHẾ ĐỘ HÔM NAY")
+        p.setPen(Q(Mau.CHU_MO))
+        p.setFont(phong(PHONG_TIEU_DE, 11, QFont.Weight.DemiBold))
+        for j, dv in enumerate(self.DON_VI):
+            p.drawText(QRectF(cot_ten + j * rong_cot, y0 + 6, rong_cot, 20), Qt.AlignmentFlag.AlignCenter, dv)
+        tong_o = len(self.CHE_DO) * len(self.DON_VI)
+        so_da_danh = int(tien * tong_o)
+        hang_hien = min(len(self.CHE_DO) - 1, so_da_danh // len(self.DON_VI))
+        for i, ten in enumerate(self.CHE_DO):
+            y = y0 + 32 + i * cao_hang
+            if i == hang_hien and tien < 1:
+                p.fillRect(QRectF(2, y, rong_bang - 4, cao_hang), Q(Mau.VANG, 22))
+                p.fillRect(QRectF(2, y + 3, 2, cao_hang - 6), Q(Mau.VANG))
+            p.setFont(phong(co=12.5))
+            p.setPen(Q(Mau.CHU if i <= hang_hien else Mau.CHU_MO))
+            p.drawText(QRectF(14, y, cot_ten - 14, cao_hang), Qt.AlignmentFlag.AlignVCenter, ten)
+            for j in range(len(self.DON_VI)):
+                o = QRectF(cot_ten + j * rong_cot + rong_cot / 2 - 11, y + 4, 22, cao_hang - 8)
+                if i * len(self.DON_VI) + j < so_da_danh:
+                    mau = Mau.CAM if (i, j) in self._chua_dat else Mau.REU
+                    p.fillPath(duong_vat(o, 3, "tl br"), Q(mau, int(220 * mo)))
+                    if (i, j) not in self._chua_dat:
+                        p.setPen(QPen(Q("#10130E", int(255 * mo)), 1.6))
+                        p.drawLine(QPointF(o.left() + 6, o.center().y()), QPointF(o.left() + 9.5, o.bottom() - 3))
+                        p.drawLine(QPointF(o.left() + 9.5, o.bottom() - 3), QPointF(o.right() - 5, o.top() + 3))
+                else:
+                    p.setPen(QPen(Q(Mau.VIEN_SANG), 1))
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                    p.drawPath(duong_vat(o, 3, "tl br"))
+
+        # ---- biểu đồ tỷ lệ có mặt 7 ngày
+        x0 = rong_bang + 14
+        bd = QRectF(x0, y0, w - x0, khung.height())
+        p.fillPath(duong_vat(bd, 12, "tr bl"), Q(Mau.NEN_TAM, 230))
+        p.setPen(QPen(Q(Mau.VIEN), 1))
+        p.drawPath(duong_vat(bd, 12, "tr bl"))
+        p.setFont(phong_nhan(10))
+        p.setPen(Q(Mau.VANG))
+        p.drawText(QRectF(x0 + 14, y0 + 6, bd.width() - 20, 20), Qt.AlignmentFlag.AlignVCenter, "CÓ MẶT 7 NGÀY")
+        day = bd.bottom() - 30
+        dinh = y0 + 44
+        rong_cot_bd = (bd.width() - 28) / 7
+        for k, tl in enumerate(self.TI_LE_7_NGAY):
+            cao = (day - dinh) * (tl - 0.8) / 0.2 * min(1.0, max(0.0, tien * 1.6 - k * 0.08))
+            r = QRectF(x0 + 14 + k * rong_cot_bd + 4, day - cao, rong_cot_bd - 8, cao)
+            p.fillRect(r, Q(Mau.REU if k < 6 else Mau.VANG, int(200 * mo)))
+            p.setFont(phong(PHONG_TIEU_DE, 10))
+            p.setPen(Q(Mau.CHU_MO))
+            p.drawText(QRectF(r.left() - 4, day + 4, r.width() + 8, 16), Qt.AlignmentFlag.AlignCenter,
+                       ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][k])
+        p.setPen(QPen(Q(Mau.VIEN_SANG), 1))
+        p.drawLine(QPointF(x0 + 14, day), QPointF(bd.right() - 14, day))
 
 
 # =============================================================================== chuyển cảnh
@@ -816,14 +884,15 @@ class BoChon(QWidget):
 
     doi = Signal(int)
 
-    def __init__(self, muc: list[str], parent=None):
+    def __init__(self, muc: list[str], parent=None, in_hoa: bool = True):
         super().__init__(parent)
         self.muc = muc
         self.chon = 0
         self.re = -1
+        self.in_hoa = in_hoa  # False: giữ nguyên chữ viết tắt (b1, a.ĐL...)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFont(phong(PHONG_TIEU_DE, 12, QFont.Weight.DemiBold, gian=1.2, hoa=True))
+        self.setFont(phong(PHONG_TIEU_DE, 12, QFont.Weight.DemiBold, gian=1.2 if in_hoa else 0.6))
         self._tinh()
 
     def dat_muc(self, muc: list[str]) -> None:
@@ -834,8 +903,11 @@ class BoChon(QWidget):
 
     def _tinh(self):
         fm = self.fontMetrics()
-        self._rong = [fm.horizontalAdvance(m.upper()) + 30 for m in self.muc]
+        self._rong = [fm.horizontalAdvance(self._chu(m)) + 30 for m in self.muc]
         self.setFixedSize(sum(self._rong) + 2, 34)
+
+    def _chu(self, m: str) -> str:
+        return m.upper() if self.in_hoa else m
 
     def _o(self, x: float) -> int:
         tich = 0
@@ -887,5 +959,5 @@ class BoChon(QWidget):
                     p.drawLine(QPointF(x, 9), QPointF(x, r.height() - 9))
                     p.restore()
             p.setFont(self.font())
-            p.drawText(o, Qt.AlignmentFlag.AlignCenter, m.upper())
+            p.drawText(o, Qt.AlignmentFlag.AlignCenter, self._chu(m))
             x += w

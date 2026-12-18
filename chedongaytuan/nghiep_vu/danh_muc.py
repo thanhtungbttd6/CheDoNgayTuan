@@ -6,7 +6,33 @@ CAP_DON_VI = {
     "dai_doi": "Đại đội",
     "ban_chi_huy": "Ban chỉ huy",
     "trung_doi": "Trung đội",
+    "tieu_doi": "Tiểu đội",
 }
+
+# Cơ cấu mặc định khi khởi tạo một đại đội bộ binh: (tên, ký hiệu, cấp). Sửa được ở màn hình Danh mục.
+CO_CAU_MAC_DINH = [
+    ("Ban chỉ huy đại đội", "C bộ", "ban_chi_huy"),
+    ("Trung đội BB1", "b1", "trung_doi"),
+    ("Trung đội BB2", "b2", "trung_doi"),
+    ("Trung đội BB3", "b3", "trung_doi"),
+    ("Tiểu đội Cối 60mm", "a.CO60mm", "tieu_doi"),
+    ("Tiểu đội Đại liên", "a.ĐL", "tieu_doi"),
+]
+
+# Chức vụ viết tắt (lưu đúng chữ viết tắt) → tên đầy đủ. Thứ tự = thứ tự khi sắp xếp theo chức vụ.
+CHUC_VU = {
+    "ct": "Đại đội trưởng",
+    "pct": "Phó đại đội trưởng",
+    "ctv": "Chính trị viên",
+    "ctv/p": "Chính trị viên phó",
+    "bt": "Trung đội trưởng",
+    "at": "Tiểu đội trưởng",
+    "kđt": "Khẩu đội trưởng",
+    "y tá": "Y tá",
+    "cs": "Chiến sĩ",
+}
+
+TIEU_DOI = ["", "a1", "a2", "a3"]
 
 CAP_BAC = [
     "Binh nhì", "Binh nhất", "Hạ sĩ", "Trung sĩ", "Thượng sĩ",
@@ -22,6 +48,8 @@ DOI_TUONG = {
     "hsq_bs": "Hạ sĩ quan, binh sĩ",
     "cnv": "Công nhân viên chức quốc phòng",
 }
+
+DOI_TUONG_VIET_TAT = {"si_quan": "SQ", "qncn": "QNCN", "hsq_bs": "HSQ-BS", "cnv": "CNVQP"}
 
 TRANG_THAI_QUAN_NHAN = {
     "dang_cong_tac": "Đang công tác",

@@ -112,8 +112,8 @@ class DongDonVi(QWidget):
         bo = QHBoxLayout(self)
         bo.setContentsMargins(0, 4, 0, 4)
         bo.setSpacing(14)
-        self.ky_hieu = nhan("", phong_so(22), Mau.CHU)
-        self.ky_hieu.setFixedWidth(56)
+        self.ky_hieu = nhan("", phong_so(19), Mau.CHU)
+        self.ky_hieu.setFixedWidth(104)
         giua = QVBoxLayout()
         giua.setSpacing(5)
         self.ten = nhan("", phong(co=13.5, dam=QFont.Weight.Medium), Mau.CHU_PHU)
@@ -206,19 +206,21 @@ class TheCheDoTuan(QWidget):
         p.setPen(Q(Mau.CHU))
         p.drawText(QRectF(16, 30, r.width() - 32, 28), Qt.AlignmentFlag.AlignVCenter, hoa(self.cd["ten"]))
         x = 16.0
+        buoc = min(64.0, (r.width() - 32) / max(1, len(self.trang_thai)))
+        from chedongaytuan.giao_dien.chu_de import KY_HIEU_TRANG_THAI, MAU_TRANG_THAI
         for ky_hieu, tt in self.trang_thai:
             p.setFont(phong(PHONG_TIEU_DE, 10, QFont.Weight.DemiBold))
             p.setPen(Q(Mau.CHU_MO))
-            p.drawText(QRectF(x, 66, 56, 14), Qt.AlignmentFlag.AlignLeft, ky_hieu)
-            from chedongaytuan.giao_dien.chu_de import KY_HIEU_TRANG_THAI, MAU_TRANG_THAI
-            ve_chip(p, QRectF(x, 82, 52, 22), KY_HIEU_TRANG_THAI[tt], MAU_TRANG_THAI[tt], tt == "hoan_thanh")
-            x += 60
+            p.drawText(QRectF(x, 66, buoc - 4, 14), Qt.AlignmentFlag.AlignLeft,
+                       p.fontMetrics().elidedText(ky_hieu, Qt.TextElideMode.ElideRight, int(buoc - 4)))
+            ve_chip(p, QRectF(x, 82, buoc - 6, 22), KY_HIEU_TRANG_THAI[tt], MAU_TRANG_THAI[tt], tt == "hoan_thanh")
+            x += buoc
 
 
 class ManHinhTongQuan(ManHinh):
-    MA = "01 // BẢNG CHỈ HUY"
+    MA = "TRANG CHỦ"
     TIEU_DE = "Tổng quan đại đội"
-    MO_TA = "Tình hình quân số, thời gian biểu và kết quả duy trì chế độ trong ngày"
+    MO_TA = "Tình hình quân số và kết quả thực hiện chế độ của đơn vị trong ngày hôm nay"
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
@@ -229,10 +231,10 @@ class ManHinhTongQuan(ManHinh):
 
         hang_so = QHBoxLayout()
         hang_so.setSpacing(16)
-        self.the_tong = TheChiSo("Quân số", "QS-01", Mau.CHU)
-        self.the_co_mat = TheChiSo("Có mặt", "QS-02", Mau.REU)
-        self.the_vang = TheChiSo("Vắng mặt", "QS-03", Mau.CAM)
-        self.the_che_do = TheChiSo("Chế độ hoàn thành", "CĐ-01", Mau.VANG, "%")
+        self.the_tong = TheChiSo("Quân số", "Toàn đại đội", Mau.CHU)
+        self.the_co_mat = TheChiSo("Có mặt", "Đang ở đơn vị", Mau.REU)
+        self.the_vang = TheChiSo("Vắng mặt", "Phép, ốm, công tác...", Mau.CAM)
+        self.the_che_do = TheChiSo("Chế độ hoàn thành", "Tính đến giờ này", Mau.VANG, "%")
         for t in (self.the_tong, self.the_co_mat, self.the_vang, self.the_che_do):
             hang_so.addWidget(t)
         self.bo.addLayout(hang_so)
@@ -240,18 +242,18 @@ class ManHinhTongQuan(ManHinh):
         luoi = QGridLayout()
         luoi.setHorizontalSpacing(16)
         luoi.setVerticalSpacing(16)
-        self.khung_tg = KhungVat("Thời gian biểu hôm nay", "TG-11", nhan_manh=True)
+        self.khung_tg = KhungVat("Thời gian biểu hôm nay", nhan_manh=True)
         self.dong_tg = DongThoiGian()
         self.khung_tg.noi_dung.addWidget(self.dong_tg)
         self.chu_thich = nhan("", phong(co=12.5), Mau.CHU_MO)
         self.khung_tg.thanh_tieu_de.addWidget(self.chu_thich)
         luoi.addWidget(self.khung_tg, 0, 0, 1, 2)
 
-        self.khung_dv = KhungVat("Quân số theo đơn vị", "QS-DV")
+        self.khung_dv = KhungVat("Quân số theo đơn vị")
         self.dong_dv: list[DongDonVi] = []
         luoi.addWidget(self.khung_dv, 1, 0)
 
-        self.khung_nhac = KhungVat("Nhắc việc", "NV")
+        self.khung_nhac = KhungVat("Nhắc việc")
         self.so_nhac = nhan("", phong_nhan(10.5), Mau.CHU_MO)
         self.khung_nhac.thanh_tieu_de.addWidget(self.so_nhac)
         self.vung_nhac = QVBoxLayout()
@@ -260,7 +262,7 @@ class ManHinhTongQuan(ManHinh):
         self.khung_nhac.noi_dung.addStretch(1)
         luoi.addWidget(self.khung_nhac, 1, 1)
 
-        self.khung_tuan = KhungVat("Chế độ tuần này", "T-03")
+        self.khung_tuan = KhungVat("Chế độ tuần này")
         hang_tuan = QHBoxLayout()
         hang_tuan.setSpacing(12)
         self.the_tuan = [TheCheDoTuan() for _ in range(3)]
@@ -299,7 +301,7 @@ class ManHinhTongQuan(ManHinh):
         ht, dg = ti_le_hoan_thanh(tat_ca)
         self.the_che_do.dat(100 * ht / dg if dg else 0, f"{ht}/{dg} lượt đã đánh giá hoàn thành", ht / dg if dg else 0)
         self.dong_tg.dat(che_do_ngay, tong_hop, bay_gio)
-        self.chu_thich.setText(f"{hom_nay:%d.%m.%Y}  ·  {len(che_do_ngay)} chế độ  ·  HT/tổng đơn vị")
+        self.chu_thich.setText(f"Ngày {hom_nay:%d.%m.%Y}  ·  cột phải: số đơn vị đã hoàn thành / tổng số đơn vị")
 
         # quân số theo đơn vị
         while len(self.dong_dv) < len(don_vi):

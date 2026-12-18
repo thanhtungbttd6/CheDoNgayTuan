@@ -7,7 +7,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from chedongaytuan.du_lieu import csdl
-from chedongaytuan.nghiep_vu import bao_mat, che_do_mac_dinh
+from chedongaytuan.nghiep_vu import bao_mat, che_do_mac_dinh, danh_muc
 
 
 def _dict(hang: sqlite3.Row | None) -> dict | None:
@@ -38,19 +38,18 @@ class Kho:
     def da_khoi_tao(self) -> bool:
         return self.db.execute("SELECT 1 FROM don_vi WHERE cap = 'dai_doi'").fetchone() is not None
 
-    def khoi_tao(self, ten_dai_doi: str, ky_hieu: str, ten_cap_tren: str, so_trung_doi: int = 3) -> None:
-        """Tạo đại đội, ban chỉ huy, các trung đội và danh mục chế độ mặc định."""
+    def khoi_tao(self, ten_dai_doi: str, ky_hieu: str, ten_cap_tren: str,
+                 co_cau: list[tuple[str, str, str]] | None = None) -> None:
+        """Tạo đại đội, các đơn vị trực thuộc (mặc định theo ``danh_muc.CO_CAU_MAC_DINH``) và danh mục chế độ."""
+        co_cau = co_cau if co_cau is not None else danh_muc.CO_CAU_MAC_DINH
         with self.db:
             cur = self.db.execute(
                 "INSERT INTO don_vi(ten, ky_hieu, cap, thu_tu) VALUES (?, ?, 'dai_doi', 0)", (ten_dai_doi, ky_hieu))
             dd = cur.lastrowid
-            self.db.execute(
-                "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES ('Ban chỉ huy đại đội', 'BCH', 'ban_chi_huy', ?, 0)",
-                (dd,))
-            for i in range(1, so_trung_doi + 1):
+            for thu_tu, (ten, kh, cap) in enumerate(co_cau):
                 self.db.execute(
-                    "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, 'trung_doi', ?, ?)",
-                    (f"Trung đội {i}", f"B{i}", dd, i))
+                    "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, ?, ?, ?)",
+                    (ten, kh, cap, dd, thu_tu))
             self.db.execute(
                 "INSERT INTO thong_tin(khoa, gia_tri) VALUES ('ten_cap_tren', ?) "
                 "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (ten_cap_tren,))
@@ -69,13 +68,16 @@ class Kho:
         with self.db:
             self.db.execute("UPDATE don_vi SET ten = ?, ky_hieu = ? WHERE id = ?", (ten, ky_hieu, don_vi_id))
 
-    def them_trung_doi(self) -> int:
+    def them_don_vi(self, cap: str = "trung_doi") -> int:
+        """Thêm một trung đội / tiểu đội trực thuộc đại đội, đặt tên tạm để người dùng sửa."""
         dd = self.dai_doi()
-        so = self.db.execute("SELECT COUNT(*) FROM don_vi WHERE cap = 'trung_doi'").fetchone()[0] + 1
+        so = self.db.execute("SELECT COUNT(*) FROM don_vi WHERE cap = ?", (cap,)).fetchone()[0] + 1
+        thu_tu = self.db.execute("SELECT COALESCE(MAX(thu_tu), 0) + 1 FROM don_vi").fetchone()[0]
+        ten, kh = (f"Trung đội {so}", f"b{so}") if cap == "trung_doi" else (f"Tiểu đội {so}", f"a.{so}")
         with self.db:
             return self.db.execute(
-                "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, 'trung_doi', ?, ?)",
-                (f"Trung đội {so}", f"B{so}", dd["id"], so)).lastrowid
+                "INSERT INTO don_vi(ten, ky_hieu, cap, cha_id, thu_tu) VALUES (?, ?, ?, ?, ?)",
+                (ten, kh, cap, dd["id"], thu_tu)).lastrowid
 
     # ---------------------------------------------------------------- chế độ
     def khoi_tao_che_do_mac_dinh(self) -> None:
@@ -147,7 +149,7 @@ class Kho:
     # ---------------------------------------------------------------- quân nhân
     def danh_sach_quan_nhan(self, don_vi_id: int | None = None, tu_khoa: str = "",
                             ca_da_roi: bool = False) -> list[dict]:
-        sql = ("SELECT q.*, d.ten AS ten_don_vi, d.ky_hieu AS ky_hieu_don_vi FROM quan_nhan q "
+        sql = ("SELECT q.*, d.ten AS ten_don_vi, d.ky_hieu AS ky_hieu_don_vi, d.thu_tu AS thu_tu_don_vi FROM quan_nhan q "
                "JOIN don_vi d ON d.id = q.don_vi_id WHERE 1 = 1")
         tham_so: list = []
         if don_vi_id:
@@ -163,7 +165,7 @@ class Kho:
     def lay_quan_nhan(self, qn_id: int) -> dict | None:
         return _dict(self.db.execute("SELECT * FROM quan_nhan WHERE id = ?", (qn_id,)).fetchone())
 
-    _COT_QN = ("ho_ten", "cap_bac", "chuc_vu", "doi_tuong", "don_vi_id", "ngay_sinh",
+    _COT_QN = ("ho_ten", "cap_bac", "chuc_vu", "doi_tuong", "don_vi_id", "tieu_doi", "ngay_sinh",
                "ngay_nhap_ngu", "que_quan", "dang_vien", "trang_thai", "ghi_chu")
 
     def luu_quan_nhan(self, du_lieu: dict) -> int:

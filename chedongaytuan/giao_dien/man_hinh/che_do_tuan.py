@@ -15,16 +15,16 @@ from chedongaytuan.nghiep_vu.thong_ke import ti_le_hoan_thanh
 
 
 class ManHinhCheDoTuan(ManHinhCheDoNgay):
-    MA = "05 // 3 CHẾ ĐỘ TRONG TUẦN"
+    MA = "3 CHẾ ĐỘ TRONG TUẦN"
     TIEU_DE = "Chế độ tuần"
-    MO_TA = "Chào cờ – duyệt đội ngũ, ngày kỹ thuật, tổng vệ sinh doanh trại · chọn ngày bất kỳ trong tuần"
+    MO_TA = "Chào cờ – duyệt đội ngũ, ngày kỹ thuật, tổng vệ sinh doanh trại · chọn một ngày bất kỳ để xem cả tuần"
     LOAI = "tuan"
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
         self.nhan_tuan = nhan("", phong_nhan(11), Mau.VANG)
         self.khung.thanh_tieu_de.insertWidget(2, self.nhan_tuan)
-        self.khung_ls = KhungVat("Lịch sử 8 tuần", "T-LS")
+        self.khung_ls = KhungVat("Lịch sử 8 tuần")
         self.bang_ls = tao_bang(["Chế độ"], [0], 42)
         self.bang_ls.horizontalHeader().setMinimumSectionSize(60)
         self.khung_ls.noi_dung.addWidget(self.bang_ls)

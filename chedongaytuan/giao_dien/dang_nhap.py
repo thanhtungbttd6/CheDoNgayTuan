@@ -1,4 +1,4 @@
-"""Màn hình đăng nhập / thiết lập lần đầu: nền radar quét, chữ khắc stencil, khung xác thực."""
+"""Màn hình đăng nhập / thiết lập lần đầu: chữ khắc stencil, minh hoạ sổ theo dõi chế độ, khung đăng nhập."""
 
 from __future__ import annotations
 
@@ -9,25 +9,25 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLineEdit, QVBoxLayout, 
 from chedongaytuan import __version__
 from chedongaytuan.du_lieu.kho import Kho
 from chedongaytuan.giao_dien.chu_de import PHONG_HUY_HIEU, PHONG_TIEU_DE, Mau, phong, phong_nhan
-from chedongaytuan.giao_dien.thanh_phan import (HuyHieu, KhungVat, NenLuoi, NutLenh, Radar, ThongBaoNhanh, hoa, nhan,
+from chedongaytuan.giao_dien.thanh_phan import (HuyHieu, KhungVat, MinhHoaTheoDoi, NenLuoi, NutLenh, ThongBaoNhanh, hoa, nhan,
                                                 truong, ve_ngoac_goc, ve_soc)
 
 Q = Mau.q
 
 
-class _VungRadar(QWidget):
-    """Nửa trái: radar + chữ lớn."""
+class _VungGioiThieu(QWidget):
+    """Nửa trái: chữ lớn + minh hoạ theo dõi chế độ, quân số."""
 
     def __init__(self, kho: Kho, parent=None):
         super().__init__(parent)
-        self.radar = Radar(self)
+        self.minh_hoa = MinhHoaTheoDoi(self)
         dd = kho.dai_doi() if kho.da_khoi_tao else {}
         self.ten = hoa(dd.get("ten", "Đại đội"))
         self.cap_tren = hoa(kho.doc("ten_cap_tren", ""))
 
     def resizeEvent(self, e):
-        c = min(self.width(), self.height()) * 0.78
-        self.radar.setGeometry(int(self.width() * 0.5 - c / 2) + 60, int(self.height() / 2 - c / 2), int(c), int(c))
+        rong = min(self.width() - 120, 720)
+        self.minh_hoa.setGeometry(60, 370, int(rong), max(200, min(self.height() - 370 - 100, 380)))
         super().resizeEvent(e)
 
     def paintEvent(self, _):
@@ -35,7 +35,7 @@ class _VungRadar(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Q(Mau.VANG))
         p.setFont(phong_nhan(12))
-        p.drawText(QRectF(60, 60, 600, 20), Qt.AlignmentFlag.AlignLeft, f"// {self.cap_tren} · {self.ten}")
+        p.drawText(QRectF(60, 60, 600, 20), Qt.AlignmentFlag.AlignLeft, f"{self.cap_tren}  ·  {self.ten}")
         p.setFont(phong(PHONG_HUY_HIEU, 84))
         p.setPen(Q(Mau.CHU))
         p.drawText(QRectF(56, 90, 900, 100), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, "CHẾ ĐỘ")
@@ -44,13 +44,13 @@ class _VungRadar(QWidget):
         p.setFont(phong(co=17))
         p.setPen(Q(Mau.CHU_PHU))
         p.drawText(QRectF(60, 290, 520, 60), Qt.TextFlag.TextWordWrap,
-                   "Quản lý quân số và duy trì chế độ ngày, tuần cấp đại đội. Hoạt động hoàn toàn ngoại tuyến.")
+                   "Theo dõi quân số, kết quả thực hiện chế độ ngày, tuần và lập báo cáo gửi cấp trên.")
         y = self.height() - 70
         ve_soc(p, QRectF(60, y, 120, 8), Q(Mau.VANG, 200), 9, 3)
         p.setFont(phong_nhan(10.5))
         p.setPen(Q(Mau.CHU_MO))
-        p.drawText(QRectF(200, y - 6, 700, 20), Qt.AlignmentFlag.AlignVCenter,
-                   f"KHÔNG KẾT NỐI INTERNET  //  DỮ LIỆU LƯU TRÊN MÁY  //  PHIÊN BẢN {__version__}")
+        p.drawText(QRectF(200, y - 6, 900, 20), Qt.AlignmentFlag.AlignVCenter,
+                   f"KHÔNG CẦN KẾT NỐI MẠNG   ·   DỮ LIỆU LƯU TRÊN MÁY NÀY   ·   PHIÊN BẢN {__version__.split('a')[0]}")
 
 
 class ManHinhDangNhap(QWidget):
@@ -66,10 +66,11 @@ class ManHinhDangNhap(QWidget):
         ngang = QHBoxLayout(self)
         ngang.setContentsMargins(0, 0, 70, 0)
         ngang.setSpacing(0)
-        ngang.addWidget(_VungRadar(kho), 1)
+        self.gioi_thieu = _VungGioiThieu(kho)
+        ngang.addWidget(self.gioi_thieu, 1)
 
         lan_dau = not kho.co_tai_khoan()
-        khung = KhungVat("Thiết lập lần đầu" if lan_dau else "Xác thực", "AUTH-01", le=28, nhan_manh=True)
+        khung = KhungVat("Thiết lập lần đầu" if lan_dau else "Đăng nhập", le=28, nhan_manh=True)
         khung.setFixedWidth(440)
         f = khung.noi_dung
         dau = QHBoxLayout()
@@ -77,8 +78,8 @@ class ManHinhDangNhap(QWidget):
         dau.addWidget(HuyHieu(54))
         cot = QVBoxLayout()
         cot.setSpacing(0)
-        cot.addWidget(nhan("TRUY CẬP HỆ THỐNG" if not lan_dau else "KHỞI TẠO ĐƠN VỊ", phong(PHONG_TIEU_DE, 20, QFont.Weight.Bold, gian=1.2), Mau.CHU))
-        cot.addWidget(nhan("Chỉ cán bộ được giao nhiệm vụ" if not lan_dau else "Nhập thông tin đơn vị và tài khoản chỉ huy",
+        cot.addWidget(nhan("CHÀO ĐỒNG CHÍ" if not lan_dau else "KHỞI TẠO ĐƠN VỊ", phong(PHONG_TIEU_DE, 20, QFont.Weight.Bold, gian=1.2), Mau.CHU))
+        cot.addWidget(nhan("Nhập tài khoản để bắt đầu làm việc" if not lan_dau else "Nhập thông tin đơn vị và tài khoản chỉ huy",
                            phong(co=13.5), Mau.CHU_PHU))
         dau.addLayout(cot, 1)
         f.addLayout(dau)
@@ -87,7 +88,7 @@ class ManHinhDangNhap(QWidget):
         self.o_ten = QLineEdit()
         self.o_mk = QLineEdit()
         self.o_mk.setEchoMode(QLineEdit.EchoMode.Password)
-        self.o_ten.setPlaceholderText("tên đăng nhập")
+        self.o_ten.setPlaceholderText("Tên đăng nhập")
         self.o_mk.setPlaceholderText("••••••")
         if lan_dau:
             self.o_dd = QLineEdit("Đại đội 1")
@@ -107,20 +108,20 @@ class ManHinhDangNhap(QWidget):
             luoi.addWidget(truong("Chức vụ", self.o_chuc_vu), 2, 1)
             luoi.addWidget(truong("Tên đăng nhập", self.o_ten), 3, 0, 1, 2)
             luoi.addWidget(truong("Mật khẩu", self.o_mk), 4, 0)
-            luoi.addWidget(truong("Nhắc lại", self.o_mk2), 4, 1)
+            luoi.addWidget(truong("Nhập lại mật khẩu", self.o_mk2), 4, 1)
             f.addLayout(luoi)
         else:
             f.addWidget(truong("Tên đăng nhập", self.o_ten))
             f.addWidget(truong("Mật khẩu", self.o_mk))
         self.loi = nhan("", phong(co=13.5, dam=QFont.Weight.Medium), Mau.DO)
         f.addWidget(self.loi)
-        nut = NutLenh("Khởi tạo và vào hệ thống" if lan_dau else "Vào hệ thống", "chinh", "▸")
+        nut = NutLenh("Khởi tạo và bắt đầu" if lan_dau else "Đăng nhập", "chinh", "▸")
         nut.setMinimumHeight(44)
         nut.clicked.connect(self.thiet_lap if lan_dau else self.dang_nhap)
         self.o_mk.returnPressed.connect(nut.click)
         f.addWidget(nut)
         f.addSpacing(4)
-        f.addWidget(nhan("Mật khẩu được băm và lưu cục bộ trên máy này.", phong(co=12.5), Mau.CHU_MO))
+        f.addWidget(nhan("Quên mật khẩu: liên hệ cán bộ quản lý phần mềm của đơn vị.", phong(co=12.5), Mau.CHU_MO, True))
         ngang.addWidget(khung, 0, Qt.AlignmentFlag.AlignVCenter)
         self.thong_bao = ThongBaoNhanh(self)
 

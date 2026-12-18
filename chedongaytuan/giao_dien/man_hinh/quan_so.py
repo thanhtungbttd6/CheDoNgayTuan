@@ -16,9 +16,9 @@ from chedongaytuan.nghiep_vu.thong_ke import tinh_quan_so
 
 
 class ManHinhQuanSo(ManHinh):
-    MA = "03 // ĐIỂM QUÂN SỐ"
+    MA = "QUÂN SỐ HẰNG NGÀY"
     TIEU_DE = "Quân số trong ngày"
-    MO_TA = "Tổng hợp có mặt, vắng mặt của ban chỉ huy và các trung đội; ghi nhận quân nhân vắng"
+    MO_TA = "Số có mặt, vắng mặt của từng đơn vị trong ngày; ghi tên quân nhân đi vắng và đánh dấu khi trở về"
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
@@ -31,7 +31,7 @@ class ManHinhQuanSo(ManHinh):
         for w in (nut_lui, self.o_ngay, nut_toi):
             self.tieu_de.hanh_dong.addWidget(w)
 
-        self.khung_tong = KhungVat("Báo cáo quân số", "QS-BC", nhan_manh=True)
+        self.khung_tong = KhungVat("Báo cáo quân số", nhan_manh=True)
         self.ly_do = list(dm.LY_DO_VANG)
         self.bang = tao_bang(["Đơn vị", "Tổng", "Có mặt", "Vắng", *[dm.LY_DO_VANG[m] for m in self.ly_do], "Tỷ lệ"],
                              [0, 80, 90, 80, *[96] * len(self.ly_do), 90], 44)
@@ -40,7 +40,7 @@ class ManHinhQuanSo(ManHinh):
 
         hang = QHBoxLayout()
         hang.setSpacing(16)
-        self.khung_vang = KhungVat("Danh sách vắng mặt", "QS-VM")
+        self.khung_vang = KhungVat("Danh sách vắng mặt")
         self.dem_vang = nhan("", phong_nhan(10.5), Mau.CHU_PHU)
         self.khung_vang.thanh_tieu_de.addWidget(self.dem_vang)
         self.bang_vang = tao_bang(["Họ và tên", "Đơn vị", "Lý do", "Từ ngày", "Đến ngày", "Ghi chú"],
@@ -57,7 +57,7 @@ class ManHinhQuanSo(ManHinh):
         self.khung_vang.noi_dung.addLayout(nut)
         hang.addWidget(self.khung_vang, 1)
 
-        self.khung_ghi = KhungVat("Ghi vắng mặt", "QS-GV")
+        self.khung_ghi = KhungVat("Ghi vắng mặt")
         self.khung_ghi.setFixedWidth(380)
         f = self.khung_ghi.noi_dung
         self.o_qn = QComboBox()

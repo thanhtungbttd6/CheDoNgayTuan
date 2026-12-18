@@ -68,6 +68,8 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
   `tao_bang()`. Góc vát 45°, không bo tròn.
 - QSS không được đặt `font-family` / `font-size` cho `*` (sẽ đè phông đặt bằng `setFont`).
 - Màn hình mới: kế thừa `ManHinh`, cài `lam_moi()`, thêm vào `PHAN_HE` và danh sách trong `CuaSoChinh`.
+- Lời trên giao diện viết cho cán bộ sử dụng, không dùng mã / thuật ngữ kỹ thuật. Ký hiệu đơn vị, chức vụ viết tắt
+  (b1, a.ĐL, ct, cs…) giữ đúng chữ thường / hoa, không in hoa tự động.
 - Sau khi sửa giao diện: chạy `python -m chedongaytuan.cong_cu.chup_giao_dien` và xem ảnh.
 
 ## 7. Kiểm thử

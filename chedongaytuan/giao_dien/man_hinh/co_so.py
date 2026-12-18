@@ -86,8 +86,22 @@ def tao_bang(cot: list[str], do_rong: list[int] | None = None, cao_hang: int = 4
     return b
 
 
-def o_bang(van_ban, mau: str | None = None, font=None, can_phai: bool = False, du_lieu=None) -> QTableWidgetItem:
-    it = QTableWidgetItem("" if van_ban is None else str(van_ban))
+class OSapXep(QTableWidgetItem):
+    """Ô bảng sắp xếp theo khoá riêng (UserRole + 2) thay vì theo chữ hiển thị."""
+
+    def __lt__(self, khac):
+        a = self.data(Qt.ItemDataRole.UserRole + 2)
+        b = khac.data(Qt.ItemDataRole.UserRole + 2)
+        if a is None or b is None:
+            return super().__lt__(khac)
+        return a < b
+
+
+def o_bang(van_ban, mau: str | None = None, font=None, can_phai: bool = False, du_lieu=None,
+           khoa_sap_xep=None) -> QTableWidgetItem:
+    it = OSapXep("" if van_ban is None else str(van_ban))
+    if khoa_sap_xep is not None:
+        it.setData(Qt.ItemDataRole.UserRole + 2, khoa_sap_xep)
     if mau:
         it.setForeground(Mau.q(mau))
     if font is not None:

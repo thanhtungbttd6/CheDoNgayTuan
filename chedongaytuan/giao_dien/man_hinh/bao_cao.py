@@ -58,7 +58,7 @@ class TheMau(QWidget):
             p.fillRect(QRectF(r.left(), r.top() + 14, 4, r.height() - 28), Q(Mau.VANG))
         p.setFont(phong(PHONG_TIEU_DE, 11, QFont.Weight.Bold, gian=1.2))
         p.setPen(Q(Mau.VANG if self.chon else Mau.CHU_MO))
-        p.drawText(QRectF(18, 10, 80, 18), Qt.AlignmentFlag.AlignVCenter, self.mau.ma)
+        p.drawText(QRectF(18, 10, 120, 18), Qt.AlignmentFlag.AlignVCenter, "MẪU " + self.mau.ma.split("-")[-1])
         p.setPen(Q(Mau.CHU_MO))
         p.drawText(QRectF(r.right() - 220, 10, 206, 18), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
                    " · ".join(bc.KY[k].upper() for k in self.mau.ky_ho_tro))
@@ -72,9 +72,9 @@ class TheMau(QWidget):
 
 
 class ManHinhBaoCao(ManHinh):
-    MA = "06 // BÁO CÁO CẤP TRÊN"
+    MA = "BÁO CÁO CẤP TRÊN"
     TIEU_DE = "Báo cáo"
-    MO_TA = "Lập báo cáo từ dữ liệu đã nhập, xuất Excel / Word để gửi tiểu đoàn"
+    MO_TA = "Chọn mẫu, chọn kỳ báo cáo, xem trước rồi xuất ra file Excel hoặc Word để gửi tiểu đoàn"
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
@@ -83,7 +83,7 @@ class ManHinhBaoCao(ManHinh):
 
         hang = QHBoxLayout()
         hang.setSpacing(16)
-        self.khung_mau = KhungVat("Mẫu báo cáo", "BC-DM")
+        self.khung_mau = KhungVat("Mẫu báo cáo")
         self.khung_mau.setFixedWidth(400)
         self.the: list[TheMau] = []
         for m in bc.DANH_SACH:
@@ -98,7 +98,7 @@ class ManHinhBaoCao(ManHinh):
 
         phai = QVBoxLayout()
         phai.setSpacing(16)
-        self.khung_ts = KhungVat("Tham số", "BC-TS", nhan_manh=True)
+        self.khung_ts = KhungVat("Thông tin báo cáo", nhan_manh=True)
         f = self.khung_ts.noi_dung
         self.chon_ky = BoChon([bc.KY[k] for k in bc.KY])
         self.chon_ky.doi.connect(lambda _: self.xem_truoc())
@@ -125,7 +125,7 @@ class ManHinhBaoCao(ManHinh):
         f.addLayout(nut)
         phai.addWidget(self.khung_ts)
 
-        self.khung_xt = KhungVat("Xem trước", "BC-XT")
+        self.khung_xt = KhungVat("Xem trước")
         self.nhan_xt = nhan("", phong_nhan(10.5), Mau.VANG)
         self.khung_xt.thanh_tieu_de.addWidget(self.nhan_xt)
         self.tieu_de_bc = nhan("", phong(PHONG_TIEU_DE, 18, QFont.Weight.Bold, gian=1), Mau.CHU)
@@ -149,7 +149,7 @@ class ManHinhBaoCao(ManHinh):
         nd = self.kho.nguoi_dung or {}
         if not self.o_nguoi_ky.text():
             self.o_nguoi_ky.setText(nd.get("ho_ten", ""))
-        self.nhan_tm.setText(f"Lưu tại: {thu_muc_bao_cao()}")
+        self.nhan_tm.setText(f"File báo cáo được lưu trong thư mục:\n{thu_muc_bao_cao()}")
         self.xem_truoc()
 
     def chon_mau(self, the: TheMau):
@@ -173,7 +173,7 @@ class ManHinhBaoCao(ManHinh):
     def xem_truoc(self):
         ts = self.tham_so()
         bang = self.mau_chon.lap(self.kho, ts)
-        self.nhan_xt.setText(f"{self.mau_chon.ma} · {len(bang.hang)} DÒNG")
+        self.nhan_xt.setText(f"{len(bang.hang)} DÒNG")
         self.tieu_de_bc.setText(bang.tieu_de)
         self.phu_de_bc.setText(f"{bang.don_vi} — {bang.phu_de}")
         hang = bang.hang + ([bang.hang_tong] if bang.hang_tong else [])

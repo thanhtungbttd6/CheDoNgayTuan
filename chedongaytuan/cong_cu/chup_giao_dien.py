@@ -44,6 +44,7 @@ def main() -> int:
     dn = ManHinhDangNhap(kho)
     dn.resize(1440, 860)
     dn.show()
+    dn.gioi_thieu.minh_hoa.dat_thoi_diem(0.62)  # dừng hình minh hoạ ở lúc đã đánh dấu gần hết
     QTest.qWait(900)
     dn.grab().save(str(ra / "00-dang-nhap.png"))
     kho.dang_nhap("chihuy", "123456")
