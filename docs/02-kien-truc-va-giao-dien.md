@@ -6,7 +6,7 @@
 chedongaytuan/
 ├── nghiep_vu/     thuần Python: danh mục, 11 + 3 chế độ mặc định, thống kê, nhắc việc, mật khẩu
 ├── du_lieu/       SQLite: lược đồ (csdl.py), kho truy vấn (kho.py), dữ liệu mẫu
-├── bao_cao/       mẫu báo cáo → BangBaoCao → excel.py / word.py
+├── bao_cao/       mẫu báo cáo → VanBanBaoCao → excel.py / word.py / html.py (xem trước)
 ├── giao_dien/     PySide6: chu_de.py, thanh_phan.py, cua_so_chinh.py, dang_nhap.py, man_hinh/*
 ├── cong_cu/       công cụ phát triển (chup_giao_dien)
 └── tai_nguyen/    phông chữ nhúng (OFL)
@@ -29,9 +29,23 @@ chedongaytuan/
 
 ### Báo cáo
 
-Mỗi mẫu là một lớp `MauBaoCao` trả về `BangBaoCao` (tiêu đề, cột, hàng, hàng cộng, ghi chú). `excel.py` và
-`word.py` trình bày theo thể thức hành chính: tên cơ quan cấp trên / đơn vị, quốc hiệu – tiêu ngữ, tiêu đề, bảng,
-khối ký "NGƯỜI LẬP" – "ĐẠI ĐỘI TRƯỞNG", phông Times New Roman.
+Mỗi mẫu là một lớp `MauBaoCao` (`mau.py`) trả về `VanBanBaoCao` (`mo_hinh.py`): phần đầu theo thể thức văn bản
+hành chính (cơ quan cấp trên, đơn vị, số, quốc hiệu – tiêu ngữ, địa danh – ngày tháng, "BÁO CÁO" + trích yếu) và một
+dãy khối nội dung `Muc` (đề mục), `Doan` (đoạn văn, `**đậm**`), `Bang` (tiêu đề 1–2 tầng, dòng nhóm, dòng cộng,
+kiểu cột `stt/chu/so/ti_le/phan_tram/trang_thai/ngay`), `BieuDo` (cột). Cuối là nơi nhận và chữ ký.
+
+| Mẫu | Kỳ | Nội dung |
+|---|---|---|
+| BC-01 Quân số | ngày / tuần / tháng | Bảng quân số theo đơn vị × lý do vắng (ưu tiên số đã chốt), danh sách vắng; kỳ tuần/tháng: diễn biến từng ngày + biểu đồ |
+| BC-02 Chế độ ngày | ngày / tuần / tháng | Ma trận chế độ × đơn vị (HT/CHT/KTH hoặc %), kết quả theo đơn vị + biểu đồ, nội dung cần khắc phục |
+| BC-03 Chế độ tuần | tuần / tháng | Chào cờ, thông báo chính trị, tổng vệ sinh theo đơn vị, nhóm theo tuần |
+| BC-04 Tổng hợp | tuần / tháng | Văn bản đầy đủ: đặc điểm, kết quả quân số + chế độ (biểu đồ), ưu điểm / tồn tại, phương hướng |
+| BC-05 Trích ngang | ngày | Danh sách quân nhân nhóm theo đơn vị |
+| BC-06 Cơ cấu | ngày | Đối tượng, đảng viên, cấp bậc theo đơn vị + biểu đồ |
+
+Bộ kết xuất: `word.py` (A4, Times New Roman 14; quốc hiệu, tên đơn vị 13; bảng 12–13; thanh biểu đồ bằng ô bảng),
+`excel.py` (một trang tính trên lưới cột đều, biểu đồ cột thật của Excel, số liệu ở trang "Số liệu biểu đồ"),
+`html.py` (bản xem trước trong `QTextBrowser`, phông Tinos – cùng số đo Times New Roman – kèm trong `tai_nguyen`).
 
 Khi có **biểu mẫu thống nhất**, hướng làm dự kiến: dùng chính file .xlsx / .docx mẫu của đơn vị làm khuôn, đặt các
 trường giữ chỗ (ví dụ `{{tong_quan_so}}`, bảng lặp theo đơn vị) rồi điền dữ liệu – giữ nguyên định dạng gốc.

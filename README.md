@@ -18,7 +18,7 @@ trung đội (đại đội nhập thay, không cần máy ở trung đội), r�
 | 03 Quân số | Bảng quân số theo đơn vị và lý do vắng, ghi vắng mặt, đánh dấu đã về; **chốt quân số ngày** và sổ các ngày đã chốt để tra cứu lại |
 | 04 Chế độ ngày | Ma trận 11 chế độ (theo Điều lệnh, giờ theo thời gian biểu mùa đang áp dụng) × đơn vị; chế độ đại đội không thực hiện (treo quốc kỳ) để sọc mờ; bấm ô để đổi kết quả; ghi quân số tham gia, nội dung cần khắc phục |
 | 05 Chế độ tuần | 3 chế độ trong tuần × đơn vị; lịch sử 8 tuần |
-| 06 Báo cáo | 4 mẫu tạm thời (quân số, chế độ ngày, chế độ tuần, danh sách quân nhân) theo kỳ ngày / tuần / tháng → Excel, Word |
+| 06 Báo cáo | 6 mẫu (quân số, chế độ ngày, chế độ tuần, tổng hợp tuần / tháng, trích ngang quân nhân, cơ cấu quân nhân) theo kỳ ngày / tuần / tháng; thể thức văn bản hành chính, Times New Roman 14, bảng tô màu, biểu đồ; xem trước dạng trang giấy → Excel, Word |
 | 07 Danh mục | Tên đơn vị, trung đội / tiểu đội trực thuộc, thời gian biểu từng chế độ theo **mùa nóng / mùa lạnh** (nhiều khung giờ), chọn mùa đang áp dụng, đánh dấu chế độ đại đội không thực hiện, sao lưu dữ liệu, đổi mật khẩu |
 
 Ảnh các màn hình: [docs/anh](docs/anh).

@@ -44,7 +44,7 @@ Dữ liệu mặc định ở `du-lieu/` tại gốc dự án; đặt `CDNT_THU_
 |---|---|---|
 | `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định (giờ mùa nóng / mùa lạnh), thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
 | `chedongaytuan/du_lieu` | SQLite (`csdl.py` lược đồ), `kho.py` mọi truy vấn, `du_lieu_mau.py` | nghiep_vu |
-| `chedongaytuan/bao_cao` | Mẫu báo cáo → `BangBaoCao` → `excel.py` / `word.py` | du_lieu, nghiep_vu |
+| `chedongaytuan/bao_cao` | Mẫu báo cáo (`mau.py`) → `VanBanBaoCao` (`mo_hinh.py`) → `excel.py` / `word.py` / `html.py` (xem trước). Thể thức hành chính, Times New Roman 14 | du_lieu, nghiep_vu |
 | `chedongaytuan/cong_cu` | Công cụ phát triển chạy bằng `python -m` (chụp giao diện) | tất cả |
 | `chedongaytuan/giao_dien` | PySide6: `chu_de.py` (màu, phông, QSS), `thanh_phan.py` (thành phần tự vẽ), `man_hinh/*` | tất cả |
 
@@ -81,5 +81,5 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
 
 ## 8. Chưa làm (đừng giả định đã có)
 
-Biểu mẫu báo cáo chính thức (đang chờ đơn vị gửi), nhiều tài khoản / phân quyền, biểu đồ, nhập danh sách từ Excel,
+Biểu mẫu báo cáo chính thức của đơn vị (6 mẫu hiện có do phần mềm tự đề xuất), nhiều tài khoản / phân quyền, biểu đồ trên giao diện, nhập danh sách từ Excel,
 nhật ký thay đổi, in trực tiếp, đóng gói .exe. Xem `docs/03-ke-hoach.md`.
