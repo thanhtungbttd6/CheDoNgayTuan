@@ -75,6 +75,17 @@ def test_bao_cao_quan_so_dung_so_lieu_da_chot(kho):
     assert "chưa chốt" in vb.bang()[0].chu_thich
 
 
+def test_nhan_xet_che_do_co_trong_bao_cao_ngay_va_tuan(kho):
+    du_lieu_mau.nap(kho, NGAY)
+    ts = bc.ThamSoBaoCao("ngay", NGAY)
+    assert "Chưa ghi nhận xét" in xuat_html(bc.BaoCaoQuanSo().lap(kho, ts), ts)
+    kho.luu_nhan_xet(NGAY, "co_ton_tai", "b1 còn 2 đồng chí dậy muộn")
+    chu = xuat_html(bc.BaoCaoQuanSo().lap(kho, ts), ts)
+    assert "DUY TRÌ CHẾ ĐỘ TRONG NGÀY" in chu and "có tồn tại" in chu and "b1 còn 2 đồng chí dậy muộn" in chu
+    ts = bc.ThamSoBaoCao("tuan", NGAY)
+    assert "b1 còn 2 đồng chí dậy muộn" in xuat_html(bc.BaoCaoTongHop().lap(kho, ts), ts)
+
+
 def test_mau_tuan_co_bieu_do_va_excel_co_bieu_do_that(kho, tmp_path):
     du_lieu_mau.nap(kho, NGAY)
     ts = bc.ThamSoBaoCao("tuan", NGAY)

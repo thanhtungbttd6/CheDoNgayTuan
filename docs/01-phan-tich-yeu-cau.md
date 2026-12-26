@@ -12,6 +12,10 @@ Chủ nhiệm dự án chỉ đạo **rút gọn**: làm **một phần mềm c�
   không thực hiện nhưng vẫn liệt kê, có chú thích.
 - Chuyển sang Python (PySide6) cho dễ phát triển; làm lại toàn bộ giao diện.
 
+**Chốt thêm (26/12/2026): tinh gọn, trọng tâm là quân số.** Chế độ không theo dõi từng mục nữa mà chỉ ghi một nhận xét
+chung mỗi ngày, có trong báo cáo. Giao diện đổi sang nền sáng, thân thiện. Điểm này thay cho dòng "11 chế độ trong ngày,
+3 chế độ trong tuần" ở trên.
+
 Các mục 1–4 bên dưới là phân tích của bản trước, giữ lại làm cơ sở; phần nói về đồng bộ LAN, giao việc giữa
 các cấp, Đề án 33 không còn trong phạm vi hiện tại.
 

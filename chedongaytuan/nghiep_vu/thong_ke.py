@@ -1,11 +1,11 @@
-"""Tính toán quân số và tổng hợp kết quả chế độ. Hàm thuần, không I/O, dễ kiểm thử."""
+"""Tính toán quân số, bản chốt ngày, đọc khung giờ. Hàm thuần, không I/O, dễ kiểm thử."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, time, datetime
+from datetime import date
 from typing import Iterable, Mapping
 
 
@@ -60,84 +60,6 @@ def tinh_quan_so(
         tong.vang += qs.vang
         tong.theo_ly_do.update(qs.theo_ly_do)
     return tong, theo_don_vi
-
-
-def phut(hhmm: str) -> int:
-    gio, ph = hhmm.split(":")
-    return int(gio) * 60 + int(ph)
-
-
-def khung_dang_dien_ra(bat_dau: str, ket_thuc: str, luc: time) -> bool:
-    bd, kt, bay_gio = phut(bat_dau), phut(ket_thuc), luc.hour * 60 + luc.minute
-    if kt <= bd:  # qua nửa đêm, ví dụ ngủ đêm 22:00 – 05:30
-        return bay_gio >= bd or bay_gio < kt
-    return bd <= bay_gio < kt
-
-
-def da_qua_gio(ket_thuc: str, luc: time, bat_dau: str | None = None) -> bool:
-    if bat_dau is not None and phut(ket_thuc) <= phut(bat_dau):
-        return False  # khung qua đêm, coi như chưa kết thúc trong ngày
-    return luc.hour * 60 + luc.minute >= phut(ket_thuc)
-
-
-def ti_le_hoan_thanh(trang_thai: Iterable[str]) -> tuple[int, int]:
-    """(số hoàn thành, số đã đánh giá) – bỏ qua ô chưa cập nhật."""
-    hoan_thanh = da_danh_gia = 0
-    for tt in trang_thai:
-        if tt == "chua_cap_nhat":
-            continue
-        da_danh_gia += 1
-        hoan_thanh += tt == "hoan_thanh"
-    return hoan_thanh, da_danh_gia
-
-
-@dataclass(frozen=True)
-class MucNhac:
-    muc_do: str  # "khan" | "canh_bao" | "thong_tin"
-    tieu_de: str
-    chi_tiet: str
-
-
-def lap_nhac_viec(
-    bay_gio: datetime,
-    che_do_ngay: Iterable[Mapping],
-    don_vi_con: list[Mapping],
-    ket_qua: Mapping[tuple[int, int], Mapping],
-    vang_mat: Iterable[Mapping],
-    quan_nhan: Iterable[Mapping],
-    da_chot_quan_so: bool | None = None,
-) -> list[MucNhac]:
-    """Danh sách việc cần nhắc tại thời điểm ``bay_gio`` (chế độ quá giờ chưa cập nhật, vắng chưa rõ ngày về...)."""
-    ds: list[MucNhac] = []
-    luc = bay_gio.time()
-    for cd in che_do_ngay:
-        khung = cd["khung_gio"]
-        if not khung or not cd.get("dai_doi_thuc_hien", 1):
-            continue
-        cuoi = khung[-1]
-        if not da_qua_gio(cuoi["ket_thuc"], luc, cuoi["bat_dau"]):
-            continue
-        thieu = [
-            dv["ky_hieu"] for dv in don_vi_con
-            if ket_qua.get((cd["id"], dv["id"]), {}).get("trang_thai", "chua_cap_nhat") == "chua_cap_nhat"
-        ]
-        if thieu:
-            ds.append(MucNhac("khan", f"{cd['ten']}: chưa cập nhật kết quả",
-                              "Đã qua giờ · " + ", ".join(thieu)))
-    ngay = bay_gio.date()
-    chua_ro = [v for v in vang_mat if not v.get("den_ngay") and vang_trong_ngay(v, ngay)]
-    if chua_ro:
-        ds.append(MucNhac("canh_bao", f"{len(chua_ro)} trường hợp vắng chưa rõ ngày về",
-                          "Cập nhật ngày về dự kiến ở màn hình Quân số"))
-    thieu_tt = sum(1 for q in quan_nhan
-                   if q.get("trang_thai") == "dang_cong_tac" and not (q.get("ngay_sinh") and q.get("ngay_nhap_ngu")))
-    if thieu_tt:
-        ds.append(MucNhac("thong_tin", f"{thieu_tt} hồ sơ thiếu ngày sinh / ngày nhập ngũ",
-                          "Bổ sung ở màn hình Quân nhân"))
-    if da_chot_quan_so is False:
-        ds.append(MucNhac("canh_bao" if luc >= time(21, 0) else "thong_tin", "Chưa chốt quân số hôm nay",
-                          "Kiểm tra vắng mặt rồi bấm Chốt quân số ở màn hình Quân số"))
-    return ds
 
 
 def lap_ban_chot(

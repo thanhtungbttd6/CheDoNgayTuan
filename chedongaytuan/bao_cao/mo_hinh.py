@@ -22,14 +22,9 @@ KY = {"ngay": "Ngày", "tuan": "Tuần", "thang": "Tháng"}
 
 # Kiểu cột của Bang: quyết định căn lề, định dạng số và tô màu.
 #   stt | chu | so | ti_le (số 0..1, tô màu đạt / chưa đạt) | phan_tram (số 0..1, không tô màu)
-#   | trang_thai (mã hoan_thanh...) | ngay (chuỗi ngày)
-KIEU_COT = ("stt", "chu", "so", "ti_le", "phan_tram", "trang_thai", "ngay")
+#   | ngay (chuỗi ngày)
+KIEU_COT = ("stt", "chu", "so", "ti_le", "phan_tram", "ngay")
 
-KY_HIEU_TT = {"hoan_thanh": "HT", "chua_hoan_thanh": "CHT", "khong_thuc_hien": "KTH", "chua_cap_nhat": "–",
-              "khong_ap_dung": "×"}
-# Màu nền nhạt (in đen trắng vẫn đọc được chữ) cho trạng thái và tỷ lệ.
-NEN_TT = {"hoan_thanh": "E2EFD9", "chua_hoan_thanh": "FCE4C4", "khong_thuc_hien": "F8CBC2",
-          "chua_cap_nhat": "FFFFFF", "khong_ap_dung": "EDEDED"}
 NEN_TIEU_DE = "D9D9D9"
 NEN_NHOM = "F2F2F2"
 
