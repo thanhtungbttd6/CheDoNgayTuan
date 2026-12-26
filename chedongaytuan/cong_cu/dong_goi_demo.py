@@ -24,7 +24,7 @@ RA = GOC / "dong-goi"
 TEN_THU_MUC = "CheDoNgayTuan-Demo"
 TEN_FILE_CHAY = "QuanLyCheDoNgayTuan"
 
-HUONG_DAN = """PHẦN MỀM QUẢN LÝ QUÂN SỐ VÀ CHẾ ĐỘ NGÀY, TUẦN – CẤP ĐẠI ĐỘI
+HUONG_DAN = """PHẦN MỀM QUẢN LÝ QUÂN SỐ VÀ CHẾ ĐỘ – CẤP ĐẠI ĐỘI
 Bản dùng thử (demo) – {ngay}
 
 1. CÀI ĐẶT
@@ -41,17 +41,17 @@ Bản dùng thử (demo) – {ngay}
 
 3. DỮ LIỆU MẪU
    Lần chạy đầu tiên phần mềm tự tạo một đại đội mẫu (C bộ, b1, b2, b3, a.CO60mm, a.ĐL – 101 quân nhân, tên giả),
-   kèm vắng mặt, kết quả chế độ và sổ chốt quân số của các ngày gần đây. Có thể thêm, sửa, xoá thoải mái.
+   kèm vắng mặt, nhận xét chế độ và sổ chốt quân số của các ngày gần đây. Có thể thêm, sửa, xoá thoải mái.
 
-4. CÁC MÀN HÌNH CHÍNH (thanh bên trái, lia chuột vào để mở rộng)
-   01 Tổng quan      – tình hình trong ngày, việc cần nhắc
-   02 Quân nhân      – danh sách quân nhân, bấm tiêu đề cột để sắp xếp
-   03 Quân số        – vắng mặt, chốt quân số hằng ngày, sổ các ngày đã chốt
-   04 Chế độ ngày    – kết quả 11 chế độ trong ngày theo từng đơn vị
-   05 Chế độ tuần    – chào cờ, thông báo chính trị, tổng vệ sinh
-   06 Báo cáo        – chọn mẫu, xem trước, xuất Word / Excel (file mở ngay sau khi xuất)
-   07 Danh mục       – đơn vị, giờ chế độ theo mùa nóng / mùa lạnh
-   Chuyển mùa nóng / mùa lạnh: bấm ô mùa ở góc trên bên phải.
+4. VIỆC HẰNG NGÀY (màn hình Quân số, mở sẵn khi đăng nhập)
+   - Bấm "Ghi người vắng", gõ tên, chọn lý do và ngày về. Người về sớm: mở "Danh sách vắng", bấm "Đã về đơn vị".
+   - Ở khung dưới cùng, ghi nhận xét chung về chế độ trong ngày, chọn "Tốt" hoặc "Có tồn tại" (tự lưu).
+   - Bấm "Chốt ngày". Bấm "Xuất báo cáo" để mở báo cáo Word của ngày.
+
+   Các mục khác ở cột bên trái:
+   Quân nhân  – danh sách quân nhân, bấm một dòng để xem hoặc sửa hồ sơ
+   Báo cáo    – chọn mẫu, xem trước, xuất Word / Excel (file mở ngay sau khi xuất)
+   Cài đặt    – đơn vị, người ký báo cáo, sao lưu, mật khẩu
 
 5. DỮ LIỆU LƯU Ở ĐÂU
    Thư mục "du-lieu" cạnh file {exe}.exe (tạo ra sau lần chạy đầu):
@@ -62,7 +62,7 @@ Bản dùng thử (demo) – {ngay}
 
 
 def _bieu_tuong(duong: Path) -> Path | None:
-    """Vẽ huy hiệu ra file .ico cho file chạy (bỏ qua nếu Qt không ghi được .ico)."""
+    """Vẽ logo ra file .ico cho file chạy (bỏ qua nếu Qt không ghi được .ico)."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from chedongaytuan.ung_dung import bieu_tuong, tao_app
 

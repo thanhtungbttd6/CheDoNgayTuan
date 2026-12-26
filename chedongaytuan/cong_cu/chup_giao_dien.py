@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 os.environ.setdefault("CDNT_THU_MUC_DU_LIEU", tempfile.mkdtemp(prefix="cdnt-"))
@@ -19,6 +19,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtTest import QTest  # noqa: E402  (nạp sau khi đặt biến môi trường)
 
 from chedongaytuan.ung_dung import tao_app  # noqa: E402
+
+
+KICH_THUOC = (1366, 768)  # cỡ màn hình máy tính xách tay phổ biến
 
 
 def main() -> int:
@@ -36,42 +39,45 @@ def main() -> int:
     from chedongaytuan.du_lieu.kho import Kho
     from chedongaytuan.giao_dien.cua_so_chinh import CuaSoChinh
     from chedongaytuan.giao_dien.dang_nhap import ManHinhDangNhap
+    from chedongaytuan.giao_dien.man_hinh.hop_thoai import HopDanhSachVang, HopGhiVang, HopSoChot
+    from chedongaytuan.giao_dien.man_hinh.quan_nhan import HopHoSo
 
-    bay_gio = datetime.now().replace(hour=9, minute=42, second=17)
     kho = Kho(duong_dan_csdl())
-    du_lieu_mau.nap(kho, bay_gio.date(), bay_gio)
+    du_lieu_mau.nap(kho)
 
     dn = ManHinhDangNhap(kho)
     dn.resize(1440, 860)
     dn.show()
-    dn.gioi_thieu.minh_hoa.dat_thoi_diem(0.62)  # dừng hình minh hoạ ở lúc đã đánh dấu gần hết
     QTest.qWait(900)
     dn.grab().save(str(ra / "00-dang-nhap.png"))
     kho.dang_nhap("chihuy", "123456")
     dn.close()
 
     cs = CuaSoChinh(kho)
-    cs.bay_gio_co_dinh = bay_gio
-    for mh in cs.man_hinh:
-        if hasattr(mh, "bay_gio_co_dinh"):
-            mh.bay_gio_co_dinh = bay_gio
-    cs.cot_trai.theo_chuot = False
-    cs.resize(1600, 1000)
+    cs.resize(*KICH_THUOC)
     cs.show()
-    cs.cap_nhat_thanh_tren()
-    ten = ["01-tong-quan", "02-quan-nhan", "03-quan-so", "04-che-do-ngay", "05-che-do-tuan", "06-bao-cao", "07-danh-muc"]
-    for i, t in enumerate(ten):
-        cs.mo(i, hieu_ung=False)
-        QTest.qWait(1100)
-        cs.grab().save(str(ra / f"{t}.png"))
-        print("đã chụp", t)
-    # cột chức năng khi lia chuột vào (mở rộng đè lên nội dung)
-    cs.mo(1, hieu_ung=False)
-    cs.cot_trai.mo_rong_co_dinh = True
-    cs.cot_trai.dat_mo(True, hieu_ung=False)
-    QTest.qWait(400)
-    cs.grab().save(str(ra / "08-cot-chuc-nang-mo-rong.png"))
-    print("đã chụp 08-cot-chuc-nang-mo-rong")
+
+    def chup(ten: str, w=None):
+        QTest.qWait(300)
+        (w or cs).grab().save(str(ra / f"{ten}.png"))
+        print("đã chụp", ten)
+
+    qs = cs.man_hinh[0]
+    chup("01-quan-so")
+    for i, t in ((1, "02-quan-nhan"), (2, "03-bao-cao"), (3, "04-cai-dat")):
+        cs.mo(i)
+        chup(t)
+    for t, hop in (("05-ghi-nguoi-vang", HopGhiVang(cs, kho, qs.ngay)),
+                   ("06-danh-sach-vang", HopDanhSachVang(cs, kho, qs.ngay)),
+                   ("07-cac-ngay-da-chot", HopSoChot(cs, kho)),
+                   ("08-ho-so", HopHoSo(cs, kho, kho.danh_sach_quan_nhan()[0]))):
+        hop.show()
+        chup(t, hop)
+        hop.close()
+    kho.luu_nhan_xet(date.today(), "co_ton_tai", "Kiểm tra sáng: b1 còn 2 đồng chí dậy muộn, đã nhắc nhở.")
+    cs.mo(0)
+    qs.chot()
+    chup("09-quan-so-da-chot")
     cs.close()
     kho.dong()
     app.quit()

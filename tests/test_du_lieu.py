@@ -3,6 +3,8 @@ import sqlite3
 from collections import Counter
 from datetime import date
 
+import pytest
+
 from chedongaytuan.du_lieu import csdl
 
 from chedongaytuan.du_lieu import du_lieu_mau
@@ -18,17 +20,38 @@ def test_khoi_tao_dai_doi(kho):
     assert len(kho.danh_sach_che_do()) == 14
 
 
-def test_luu_ket_qua_ghi_de(kho):
+def test_nhan_xet_che_do_moi_ngay_mot_ban(kho):
     kho.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
-    cd = kho.danh_sach_che_do("ngay")[0]
-    dv = kho.don_vi_con()[1]
     ngay = date(2026, 12, 18)
-    kho.luu_ket_qua(ngay, cd["id"], dv["id"], "chua_hoan_thanh", noi_dung_khac_phuc="Dậy muộn")
-    kho.luu_ket_qua(ngay, cd["id"], dv["id"], "hoan_thanh", 30)
-    kq = kho.ket_qua_ngay(ngay)
-    assert len(kq) == 1
-    assert kq[(cd["id"], dv["id"])]["trang_thai"] == "hoan_thanh"
-    assert kq[(cd["id"], dv["id"])]["quan_so_tham_gia"] == 30
+    assert kho.lay_nhan_xet(ngay) is None
+    kho.luu_nhan_xet(ngay, "co_ton_tai", "b1 còn 2 đồng chí dậy muộn")
+    kho.luu_nhan_xet(ngay, "tot")
+    kho.luu_nhan_xet(date(2026, 12, 19), "", "Mới ghi nội dung, chưa chọn đánh giá")
+    assert (kho.lay_nhan_xet(ngay)["danh_gia"], kho.lay_nhan_xet(ngay)["noi_dung"]) == ("tot", "")
+    assert list(kho.ds_nhan_xet(ngay, date(2026, 12, 25))) == ["2026-12-18", "2026-12-19"]
+    kho.luu_nhan_xet(ngay, "", "")
+    assert kho.lay_nhan_xet(ngay) is None
+    with pytest.raises(ValueError):
+        kho.luu_nhan_xet(ngay, "sai")
+
+
+def test_nang_cap_csdl_v4_them_nhan_xet_giu_ket_qua_cu(tmp_path):
+    from chedongaytuan.du_lieu.kho import Kho
+    duong = tmp_path / "v4.db"
+    k = Kho(duong)
+    k.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
+    k.dong()
+    db = sqlite3.connect(duong)
+    db.execute("DROP TABLE nhan_xet_che_do")
+    db.execute("INSERT INTO ket_qua_che_do(ngay, che_do_id, don_vi_id, trang_thai) VALUES ('2026-12-01', 1, 2, 'hoan_thanh')")
+    db.execute("PRAGMA user_version = 4")
+    db.commit()
+    db.close()
+    k = Kho(duong)
+    assert k.lay_nhan_xet(date(2026, 12, 1)) is None
+    k.luu_nhan_xet(date(2026, 12, 1), "tot")
+    assert len(k.ket_qua(date(2026, 12, 1))) == 1
+    k.dong()
 
 
 def test_sua_khung_gio(kho):
@@ -127,6 +150,7 @@ def test_du_lieu_mau_co_so_chot(kho):
     assert len(ds) == 14 and ds[0]["ngay"] == "2026-12-17"
     assert kho.lay_chot(hom_nay) is None
     assert all(c["tong"] == 101 for c in ds)
+    assert len(kho.ds_nhan_xet(date(2026, 12, 1), hom_nay)) == 14 and kho.lay_nhan_xet(hom_nay) is None
 
 
 def test_nang_cap_csdl_v2_them_bang_chot(tmp_path):

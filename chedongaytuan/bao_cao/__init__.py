@@ -9,5 +9,5 @@ Khi đơn vị gửi biểu mẫu thống nhất, thêm lớp ``MauBaoCao`` mớ
 
 from chedongaytuan.bao_cao.mo_hinh import (KY, Bang, BieuDo, Doan, DongNhom, Muc, ThamSoBaoCao,  # noqa: F401
                                            VanBanBaoCao)
-from chedongaytuan.bao_cao.mau import (DANH_SACH, BaoCaoCheDoNgay, BaoCaoCheDoTuan, BaoCaoQuanSo,  # noqa: F401,E402
-                                      BaoCaoTongHop, DanhSachQuanNhan, MauBaoCao, ThongKeCoCau)
+from chedongaytuan.bao_cao.mau import (DANH_SACH, BaoCaoQuanSo, BaoCaoTongHop, DanhSachQuanNhan,  # noqa: F401,E402
+                                      MauBaoCao, ThongKeCoCau)

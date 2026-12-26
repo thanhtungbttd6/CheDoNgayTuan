@@ -5,7 +5,7 @@ quân đội", Cổng Thông tin điện tử Chính phủ, 27/02/2024). Giờ g
 **mùa nóng** và **mùa lạnh**; các mục của thời gian biểu không phải là một chế độ riêng (vệ sinh cá nhân, chuẩn bị
 học tập, sinh hoạt tổ...) được gắn vào chế độ gần nhất làm một khung giờ có ghi chú.
 
-Đơn vị sửa lại cho đúng thực tế ở màn hình "Danh mục". Một chế độ có thể có nhiều khung giờ (ăn 3 bữa, học sáng /
+Đơn vị sửa lại cho đúng thực tế ở mục "Cài đặt". Một chế độ có thể có nhiều khung giờ (ăn 3 bữa, học sáng /
 chiều, nghỉ trưa / ngủ đêm). Chế độ đại đội không tự tổ chức (treo quốc kỳ) vẫn được liệt kê kèm chú thích.
 """
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from html import escape
 
-from chedongaytuan.bao_cao.mo_hinh import (KY_HIEU_TT, NEN_NHOM, NEN_TIEU_DE, NEN_TT, Bang, BieuDo, Doan, DongNhom,
+from chedongaytuan.bao_cao.mo_hinh import (NEN_NHOM, NEN_TIEU_DE, Bang, BieuDo, Doan, DongNhom,
                                            Muc, ThamSoBaoCao, VanBanBaoCao, nen_ti_le, so_vn, tach_dam, ti_le_vn)
 
 PHONG = "'Tinos', 'Times New Roman', serif"
@@ -23,8 +23,6 @@ def _o_gia_tri(gt, kieu: str) -> tuple[str, str | None]:
         return "", None
     if kieu in ("ti_le", "phan_tram"):
         return ti_le_vn(gt), nen_ti_le(gt) if kieu == "ti_le" else None
-    if kieu == "trang_thai" and gt in KY_HIEU_TT:
-        return KY_HIEU_TT[gt], NEN_TT[gt]
     return escape(str(gt)), None
 
 

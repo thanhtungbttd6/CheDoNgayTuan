@@ -4,9 +4,11 @@
 
 ## 1. Dự án là gì
 
-Phần mềm **quản lý quân số và duy trì chế độ ngày, tuần cấp Đại đội**, chạy **offline trên một máy**.
+Phần mềm **quản lý quân số và chế độ cấp Đại đội**, chạy **offline trên một máy**.
 Đại đội nhập và tổng hợp luôn dữ liệu của ban chỉ huy và các trung đội; báo cáo lên cấp trên bằng cách
 **xuất file Excel / Word**. Không đồng bộ giữa các máy.
+Trọng tâm là **quân số**; chế độ chỉ có **một nhận xét chung mỗi ngày** (Tốt / Có tồn tại + nội dung). Người dùng là cán bộ
+không chuyên máy tính: ưu tiên ít thao tác, ít thứ trên màn hình.
 
 - Yêu cầu gốc: `docs/01-phan-tich-yeu-cau.md` (mục 0 ghi rõ phạm vi mới). Kế hoạch: `docs/03-ke-hoach.md`.
 - Bản C#/.NET đồng bộ LAN 3 cấp trước đây đã bỏ; chỉ còn trong lịch sử git.
@@ -45,35 +47,37 @@ Dữ liệu mặc định ở `du-lieu/` tại gốc dự án; đặt `CDNT_THU_
 
 | Thư mục | Vai trò | Được phụ thuộc vào |
 |---|---|---|
-| `chedongaytuan/nghiep_vu` | Danh mục, 11 + 3 chế độ mặc định (giờ mùa nóng / mùa lạnh), thống kê quân số, nhắc việc, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
+| `chedongaytuan/nghiep_vu` | Danh mục, chế độ mặc định (dữ liệu cũ), thống kê quân số, băm mật khẩu. **Thuần Python, không I/O, không Qt.** | – |
 | `chedongaytuan/du_lieu` | SQLite (`csdl.py` lược đồ), `kho.py` mọi truy vấn, `du_lieu_mau.py` | nghiep_vu |
 | `chedongaytuan/bao_cao` | Mẫu báo cáo (`mau.py`) → `VanBanBaoCao` (`mo_hinh.py`) → `excel.py` / `word.py` / `html.py` (xem trước). Thể thức hành chính, Times New Roman 14 | du_lieu, nghiep_vu |
 | `chedongaytuan/cong_cu` | Công cụ phát triển chạy bằng `python -m` (chụp giao diện) | tất cả |
-| `chedongaytuan/giao_dien` | PySide6: `chu_de.py` (màu, phông, QSS), `thanh_phan.py` (thành phần tự vẽ), `man_hinh/*` | tất cả |
+| `chedongaytuan/giao_dien` | PySide6: `chu_de.py` (màu, phông, QSS), `thanh_phan.py` (thành phần dùng chung), `man_hinh/*` (`hop_thoai.py`: hộp thoại, `xuat.py`: xuất báo cáo) | tất cả |
 
 Chiều phụ thuộc một hướng: `giao_dien → bao_cao → du_lieu → nghiep_vu`. Giao diện **không viết SQL**, chỉ gọi `Kho`.
 
 ## 5. Quy ước
 
-- Tên miền nghiệp vụ **tiếng Việt không dấu, snake_case** cho hàm / biến / cột (`quan_nhan`, `ket_qua_che_do`,
-  `tinh_quan_so`), **PascalCase** cho lớp (`ManHinhQuanSo`, `TheChiSo`). Mã lưu CSDL là chuỗi không dấu ổn định
-  (`hoan_thanh`, `phep`...), nhãn hiển thị lấy từ `nghiep_vu/danh_muc.py`.
+- Tên miền nghiệp vụ **tiếng Việt không dấu, snake_case** cho hàm / biến / cột (`quan_nhan`, `nhan_xet_che_do`,
+  `tinh_quan_so`), **PascalCase** cho lớp (`ManHinhQuanSo`, `ChiSo`). Mã lưu CSDL là chuỗi không dấu ổn định
+  (`co_ton_tai`, `phep`...), nhãn hiển thị lấy từ `nghiep_vu/danh_muc.py`.
 - Ngày lưu ISO `YYYY-MM-DD`, giờ `HH:MM`. Không đổi mã đã lưu trong CSDL.
 - Đổi lược đồ CSDL: tăng `PHIEN_BAN_LUOC_DO` và viết bước nâng cấp trong `csdl.mo()` (không xoá dữ liệu cũ).
 
-## 6. Giao diện – hệ thiết kế "Sở chỉ huy"
+## 6. Giao diện – nền sáng, mềm mại, điểm vàng
 
 Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
-- Chỉ dùng màu trong `Mau` (`chu_de.py`); vàng hiệu lệnh `VANG` cho hành động chính / mục đang chọn, đỏ `DO` chỉ cho báo động.
-- Chữ tiêu đề, nhãn, số: Chakra Petch (in hoa, giãn chữ qua `phong_nhan`). Nội dung: Barlow Semi Condensed.
-  Huy hiệu / chữ lớn: Saira Stencil One. Không dùng phông hệ thống.
-- Dùng thành phần có sẵn: `KhungVat`, `NutLenh`, `TheChiSo`, `ThanhDoan`, `BoChon`, `TieuDeTrang`, `truong()`,
-  `tao_bang()`. Góc vát 45°, không bo tròn.
+- Chỉ dùng màu trong `Mau` (`chu_de.py`). Vàng `VANG` cho nút chính (mỗi màn hình một nút) và lựa chọn đang bật;
+  chữ trên nền vàng là `CHU`. Đỏ `DO` chỉ cho lỗi.
+- Phông: Be Vietnam Pro (`phong`) cho nội dung, Source Serif 4 (`phong_tieu_de`) cho tiêu đề trang và số lớn. Chữ nội dung
+  từ 14 px trở lên, viết hoa đầu câu, không in hoa toàn bộ. Không dùng phông hệ thống.
+- Dùng thành phần có sẵn: `The`, `Nut`, `BoChon`, `ChiSo`, `NhanTrangThai`, `nhan()`, `truong()`, `hang()`, `tao_bang()`,
+  `HopThoai`. Góc bo tròn, viền mảnh, không sọc / lưới / vát góc.
+- Biểu tượng: SVG nét tròn trong `tai_nguyen/bieu_tuong` (nét `#4A4842`, đổi màu khi vẽ bằng `ve_bieu_tuong`).
 - QSS không được đặt `font-family` / `font-size` cho `*` (sẽ đè phông đặt bằng `setFont`).
-- Màn hình mới: kế thừa `ManHinh`, cài `lam_moi()`, thêm vào `PHAN_HE` và danh sách trong `CuaSoChinh`.
+- Màn hình mới: kế thừa `ManHinh`, cài `lam_moi()`, thêm vào `PHAN_HE` trong `cua_so_chinh.py`. Nhập liệu nhiều ô thì mở `HopThoai`.
 - Lời trên giao diện viết cho cán bộ sử dụng, không dùng mã / thuật ngữ kỹ thuật. Ký hiệu đơn vị, chức vụ viết tắt
-  (b1, a.ĐL, ct, cs…) giữ đúng chữ thường / hoa, không in hoa tự động.
-- Sau khi sửa giao diện: chạy `python -m chedongaytuan.cong_cu.chup_giao_dien` và xem ảnh.
+  (b1, a.ĐL, ct, cs…) giữ đúng chữ thường / hoa.
+- Phải dùng được ở 1366 × 768. Sau khi sửa: chạy `python -m chedongaytuan.cong_cu.chup_giao_dien` và xem ảnh.
 
 ## 7. Kiểm thử
 
@@ -84,5 +88,5 @@ Xem `docs/02-kien-truc-va-giao-dien.md`. Tóm tắt:
 
 ## 8. Chưa làm (đừng giả định đã có)
 
-Biểu mẫu báo cáo chính thức của đơn vị (6 mẫu hiện có do phần mềm tự đề xuất), nhiều tài khoản / phân quyền, biểu đồ trên giao diện, nhập danh sách từ Excel,
+Biểu mẫu báo cáo chính thức của đơn vị (4 mẫu hiện có do phần mềm tự đề xuất), nhiều tài khoản / phân quyền, biểu đồ trên giao diện, nhập danh sách từ Excel,
 nhật ký thay đổi, in trực tiếp, đóng gói .exe. Xem `docs/03-ke-hoach.md`.

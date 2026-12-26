@@ -15,23 +15,23 @@ def tao_app(argv: list[str] | None = None) -> QApplication:
     from chedongaytuan.giao_dien.chu_de import QSS, nap_phong_chu, phong
 
     app = QApplication.instance() or QApplication(argv or sys.argv)
-    app.setApplicationName("Quản lý chế độ ngày, tuần")
+    app.setApplicationName("Quản lý quân số và chế độ")
     app.setStyle("Fusion")
     nap_phong_chu()
-    app.setFont(phong(co=14))
+    app.setFont(phong(15))
     app.setStyleSheet(QSS)
     app.setWindowIcon(bieu_tuong())
     return app
 
 
 def bieu_tuong(co: int = 256):
-    """Biểu tượng phần mềm: huy hiệu vẽ bằng QPainter (dùng cho cửa sổ và file .ico khi đóng gói)."""
+    """Biểu tượng phần mềm: logo vẽ bằng QPainter (dùng cho cửa sổ và file .ico khi đóng gói)."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QIcon, QPixmap
 
-    from chedongaytuan.giao_dien.thanh_phan import HuyHieu
+    from chedongaytuan.giao_dien.thanh_phan import Logo
 
-    hh = HuyHieu(co)
+    hh = Logo(co)
     anh = QPixmap(co, co)
     anh.fill(Qt.GlobalColor.transparent)
     hh.render(anh)
@@ -39,7 +39,7 @@ def bieu_tuong(co: int = 256):
 
 
 def chay(argv: list[str] | None = None) -> int:
-    ts = argparse.ArgumentParser(prog="python -m chedongaytuan", description="Phần mềm quản lý chế độ ngày, tuần – cấp đại đội (offline)")
+    ts = argparse.ArgumentParser(prog="python -m chedongaytuan", description="Phần mềm quản lý quân số và chế độ – cấp đại đội (offline)")
     ts.add_argument("--du-lieu-mau", action="store_true", help="nạp dữ liệu mẫu (tên giả) nếu CSDL đang trống")
     tham_so, con_lai = ts.parse_known_args(argv)
 

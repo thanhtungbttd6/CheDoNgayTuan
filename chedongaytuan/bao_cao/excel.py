@@ -16,7 +16,7 @@ from openpyxl.chart.label import DataLabelList
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from chedongaytuan.bao_cao.mo_hinh import (KY_HIEU_TT, NEN_NHOM, NEN_TIEU_DE, NEN_TT, Bang, BieuDo, Doan, DongNhom,
+from chedongaytuan.bao_cao.mo_hinh import (NEN_NHOM, NEN_TIEU_DE, Bang, BieuDo, Doan, DongNhom,
                                            Muc, ThamSoBaoCao, VanBanBaoCao, nen_ti_le, tach_dam)
 
 PHONG = "Times New Roman"
@@ -206,8 +206,6 @@ def _bang(t: _Trang, b: Bang) -> None:
             nen = NEN_NHOM if tong else None
             if kieu in ("ti_le", "phan_tram"):
                 o(t.r, *nhip[c], gt, f, nen=nen or (nen_ti_le(gt) if kieu == "ti_le" else None), dinh_dang="0.0%")
-            elif kieu == "trang_thai" and gt in KY_HIEU_TT:
-                o(t.r, *nhip[c], KY_HIEU_TT[gt], f, nen=NEN_TT[gt])
             else:
                 o(t.r, *nhip[c], gt, f, can="left" if kieu == "chu" else "center", nen=nen)
             cao = max(cao, so_dong(gt, *nhip[c]))

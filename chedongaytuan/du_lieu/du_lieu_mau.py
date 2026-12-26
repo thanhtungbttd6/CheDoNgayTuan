@@ -18,12 +18,18 @@ _TEN = ["An", "Bình", "Cường", "Dũng", "Đạt", "Hải", "Hiếu", "Hùng"
 NHAP_NGU_CS = date(2026, 3, 1)       # chiến sĩ: 03/2026
 NHAP_NGU_CAN_BO_A = date(2025, 2, 1)  # at, kđt, y tá: 02/2025
 
+# Số ngày trước hôm nay → tồn tại đã ghi trong nhận xét chế độ.
+TON_TAI_MAU = {
+    2: "Kiểm tra sáng: b2 nội vụ chưa đúng quy định, đã nhắc nhở.",
+    5: "Thể dục buổi sáng: b1 còn 2 đồng chí tập trung chậm.",
+    9: "Lau vũ khí: a.ĐL bảo quản chưa kỹ, đã cho làm lại.",
+}
 
-def nap(kho: Kho, hom_nay: date | None = None, bay_gio: datetime | None = None, hat_giong: int = 7) -> None:
-    """Nạp một đại đội mẫu (C bộ, b1–b3, a.CO60mm, a.ĐL – 101 quân nhân), vắng mặt và kết quả chế độ gần đây."""
+
+def nap(kho: Kho, hom_nay: date | None = None, hat_giong: int = 7) -> None:
+    """Nạp một đại đội mẫu (C bộ, b1–b3, a.CO60mm, a.ĐL – 101 quân nhân), vắng mặt, nhận xét chế độ và sổ chốt."""
     rd = random.Random(hat_giong)
     hom_nay = hom_nay or date.today()
-    bay_gio = bay_gio or datetime.now()
     if not kho.da_khoi_tao:
         kho.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
     if not kho.co_tai_khoan():
@@ -89,44 +95,12 @@ def nap(kho: Kho, hom_nay: date | None = None, bay_gio: datetime | None = None, 
         kho.them_vang(q["id"], ly_do, hom_nay + timedelta(days=tu),
                       hom_nay + timedelta(days=den) if den is not None else None)
 
-    # Kết quả chế độ: các ngày trước đầy đủ, hôm nay cập nhật tới giờ hiện tại.
-    from chedongaytuan.nghiep_vu.thong_ke import da_qua_gio
-
-    che_do_ngay = kho.danh_sach_che_do("ngay")
-    che_do_tuan = kho.danh_sach_che_do("tuan")
-    dau_tuan = hom_nay - timedelta(days=hom_nay.weekday())
-    for lui in range(6, -1, -1):
-        ngay = hom_nay - timedelta(days=lui)
-        for cd in che_do_ngay + [c for c in che_do_tuan if c["thu"] == ngay.weekday()]:
-            if not cd["dai_doi_thuc_hien"]:
-                continue
-            cuoi = cd["khung_gio"][-1]
-            if lui == 0 and not da_qua_gio(cuoi["ket_thuc"], bay_gio.time(), cuoi["bat_dau"]):
-                continue
-            for dv in don_vi:
-                if lui == 0 and rd.random() < 0.12:
-                    continue  # để lại vài ô chưa cập nhật cho phần nhắc việc
-                r = rd.random()
-                tt = "hoan_thanh" if r < 0.86 else ("chua_hoan_thanh" if r < 0.96 else "khong_thuc_hien")
-                kho.luu_ket_qua(ngay, cd["id"], dv["id"], tt,
-                                noi_dung_khac_phuc="Nội vụ chưa đúng quy định, nhắc nhở khắc phục"
-                                if tt == "chua_hoan_thanh" else None)
-
-    # Chế độ tuần của 7 tuần trước (cho bảng lịch sử).
-    for tuan in range(1, 8):
-        dau = dau_tuan - timedelta(weeks=tuan)
-        for cd in che_do_tuan:
-            ngay = dau + timedelta(days=cd["thu"] or 0)
-            if ngay >= hom_nay - timedelta(days=6):
-                continue  # đã có trong vòng 7 ngày gần nhất
-            for dv in don_vi:
-                r = rd.random()
-                kho.luu_ket_qua(ngay, cd["id"], dv["id"], "hoan_thanh" if r < 0.85 else "chua_hoan_thanh")
-
-    # Sổ chốt quân số 14 ngày trước (chốt lúc 21:15 mỗi ngày); hôm nay để chưa chốt.
+    # 14 ngày trước: nhận xét chế độ và chốt quân số lúc 21:15 mỗi ngày; hôm nay để chưa ghi, chưa chốt.
     dang_nhap_cu = kho.nguoi_dung
     kho.nguoi_dung = {"ho_ten": "Đại úy Nguyễn Văn Chỉ"}
     for lui in range(14, 0, -1):
         ngay = hom_nay - timedelta(days=lui)
+        ton_tai = TON_TAI_MAU.get(lui)
+        kho.luu_nhan_xet(ngay, "co_ton_tai" if ton_tai else "tot", ton_tai or "")
         kho.chot_quan_so(ngay, datetime.combine(ngay, datetime.min.time()).replace(hour=21, minute=15))
     kho.nguoi_dung = dang_nhap_cu

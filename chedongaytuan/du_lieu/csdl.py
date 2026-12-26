@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-PHIEN_BAN_LUOC_DO = 4
+PHIEN_BAN_LUOC_DO = 5
 
 LUOC_DO = """
 CREATE TABLE IF NOT EXISTS thong_tin (
@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS khung_gio (
     mua TEXT NOT NULL DEFAULT 'chung' -- nong | lanh | chung
 );
 
+-- Kết quả từng chế độ × đơn vị của bản trước lược đồ 5: chỉ giữ dữ liệu cũ, phần mềm không ghi thêm.
 CREATE TABLE IF NOT EXISTS ket_qua_che_do (
     id INTEGER PRIMARY KEY,
     ngay TEXT NOT NULL,
@@ -95,6 +96,15 @@ CREATE TABLE IF NOT EXISTS chot_quan_so (
     chi_tiet TEXT NOT NULL,           -- JSON: từng đơn vị + danh sách vắng
     nguoi_chot TEXT NOT NULL DEFAULT '',
     chot_luc TEXT NOT NULL
+);
+
+-- Nhận xét chung về duy trì chế độ, mỗi ngày một bản cho cả đại đội.
+CREATE TABLE IF NOT EXISTS nhan_xet_che_do (
+    ngay TEXT PRIMARY KEY,
+    danh_gia TEXT NOT NULL,           -- tot | co_ton_tai | rỗng (chưa chọn)
+    noi_dung TEXT NOT NULL DEFAULT '',
+    nguoi_cap_nhat TEXT NOT NULL DEFAULT '',
+    cap_nhat_luc TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS nguoi_dung (
@@ -131,6 +141,7 @@ def _nang_cap(ket_noi: sqlite3.Connection) -> None:
     if "tieu_doi" not in cot:  # lược đồ 1 → 2
         ket_noi.execute("ALTER TABLE quan_nhan ADD COLUMN tieu_doi TEXT")
     # lược đồ 2 → 3: bảng chot_quan_so được tạo bởi LUOC_DO (CREATE TABLE IF NOT EXISTS)
+    # lược đồ 4 → 5: bảng nhan_xet_che_do cũng do LUOC_DO tạo; kết quả từng chế độ đã ghi vẫn giữ nguyên
     cot_cd = {h[1] for h in ket_noi.execute("PRAGMA table_info(che_do)")}
     if "dai_doi_thuc_hien" not in cot_cd:  # lược đồ 3 → 4: thời gian biểu 2 mùa, chế độ đại đội không thực hiện
         ket_noi.execute("ALTER TABLE che_do ADD COLUMN dai_doi_thuc_hien INTEGER NOT NULL DEFAULT 1")

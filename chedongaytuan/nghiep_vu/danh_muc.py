@@ -9,7 +9,7 @@ CAP_DON_VI = {
     "tieu_doi": "Tiểu đội",
 }
 
-# Cơ cấu mặc định khi khởi tạo một đại đội bộ binh: (tên, ký hiệu, cấp). Sửa được ở màn hình Danh mục.
+# Cơ cấu mặc định khi khởi tạo một đại đội bộ binh: (tên, ký hiệu, cấp). Sửa được ở mục Cài đặt.
 CO_CAU_MAC_DINH = [
     ("Ban chỉ huy đại đội", "C bộ", "ban_chi_huy"),
     ("Trung đội BB1", "b1", "trung_doi"),
@@ -67,17 +67,14 @@ LY_DO_VANG = {
     "khac": "Lý do khác",
 }
 
-LOAI_CHE_DO = {"ngay": "Chế độ ngày", "tuan": "Chế độ tuần"}
+# Đánh giá chung về duy trì chế độ của đại đội trong một ngày.
+DANH_GIA_CHE_DO = {"tot": "Tốt", "co_ton_tai": "Có tồn tại"}
 
-TRANG_THAI_THUC_HIEN = {
-    "chua_cap_nhat": "Chưa cập nhật",
-    "hoan_thanh": "Hoàn thành",
-    "chua_hoan_thanh": "Chưa hoàn thành",
-    "khong_thuc_hien": "Không thực hiện",
-}
 
-# Thứ tự vòng khi bấm vào ô kết quả trên giao diện.
-VONG_TRANG_THAI = ["chua_cap_nhat", "hoan_thanh", "chua_hoan_thanh", "khong_thuc_hien"]
+def ten_danh_gia(nhan_xet: dict | None) -> str:
+    """Nhãn đánh giá chế độ của một ngày; ``nhan_xet`` là bản ghi nhận xét, None nếu ngày đó chưa ghi."""
+    return DANH_GIA_CHE_DO.get((nhan_xet or {}).get("danh_gia", ""), "Chưa đánh giá")
+
 
 THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]  # date.weekday()
 

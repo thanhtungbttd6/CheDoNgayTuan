@@ -16,7 +16,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from chedongaytuan.bao_cao.mo_hinh import (KY_HIEU_TT, NEN_NHOM, NEN_TIEU_DE, NEN_TT, Bang, BieuDo, Doan, DongNhom,
+from chedongaytuan.bao_cao.mo_hinh import (NEN_NHOM, NEN_TIEU_DE, Bang, BieuDo, Doan, DongNhom,
                                            Muc, ThamSoBaoCao, VanBanBaoCao, nen_ti_le, so_vn, tach_dam, ti_le_vn)
 
 PHONG = "Times New Roman"
@@ -165,9 +165,6 @@ def _bang(doc, b: Bang, rong: float) -> None:
             if kieu in ("ti_le", "phan_tram"):
                 nen = nen or (nen_ti_le(gt) if kieu == "ti_le" else None)
                 van_ban = ti_le_vn(gt)
-            elif kieu == "trang_thai" and gt in KY_HIEU_TT:
-                nen = NEN_TT[gt]
-                van_ban = KY_HIEU_TT[gt]
             else:
                 van_ban = "" if gt is None else str(gt)
                 if kieu == "chu":

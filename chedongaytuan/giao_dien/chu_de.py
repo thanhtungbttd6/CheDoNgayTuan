@@ -1,8 +1,7 @@
-"""Hệ thống thiết kế "SỞ CHỈ HUY": bảng màu, phông chữ nhúng, QSS toàn cục.
+"""Chủ đề giao diện: bảng màu, phông chữ nhúng, QSS toàn cục.
 
-Định hướng: nền than chì xanh quân phục, đường kẻ lưới bản đồ, góc vát 45°, chữ in hoa giãn cách,
-màu vàng hiệu lệnh cho hành động chính, đỏ báo động cho cảnh báo. Mọi phông chữ nhúng trong
-``tai_nguyen/phong_chu`` (giấy phép OFL) – không tải gì từ Internet.
+Định hướng: nền xám sáng ấm, thẻ trắng bo góc, chữ lớn dễ đọc, màu vàng chỉ dành cho nút chính và mục đang chọn.
+Phông chữ nhúng trong ``tai_nguyen/phong_chu`` (giấy phép OFL) – không tải gì từ Internet.
 """
 
 from __future__ import annotations
@@ -13,24 +12,23 @@ from chedongaytuan.cau_hinh import thu_muc_tai_nguyen
 
 
 class Mau:
-    NEN = "#0D100D"          # nền cửa sổ
-    NEN_TAM = "#141913"      # tấm / khung
-    NEN_NOI = "#1B2119"      # ô nổi, hàng chọn
-    NEN_SAU = "#090B09"      # ô nhập, rãnh thanh tiến độ
-    LUOI = "#1A2018"         # lưới bản đồ nền
-    VIEN = "#2A3326"
-    VIEN_SANG = "#3D4936"
-    CHU = "#E6E8DC"
-    CHU_PHU = "#97A08A"
-    CHU_MO = "#5E6757"
-    VANG = "#E8AE2E"         # vàng hiệu lệnh – hành động chính, mục đang chọn
-    VANG_TOI = "#7A5A15"
-    REU = "#9CB04F"          # xanh rêu sáng – hoàn thành, có mặt
-    REU_TOI = "#3E4A22"
-    DO = "#E0482F"           # đỏ báo động
-    DO_TOI = "#5A1E14"
-    THEP = "#6E9BB8"         # xanh thép – thông tin
-    CAM = "#D9822B"          # chưa hoàn thành
+    NEN = "#F6F5F1"          # nền cửa sổ
+    NEN_BEN = "#EEECE6"      # cột bên trái
+    THE = "#FFFFFF"          # thẻ, ô nhập
+    NEN_NOI = "#F1EFE9"      # rê chuột, hàng đang chọn
+    VIEN = "#E4E1D8"
+    VIEN_DAM = "#D0CCC0"
+    CHU = "#2B2A27"
+    CHU_PHU = "#66635B"
+    CHU_MO = "#807C72"
+    VANG = "#F2C230"         # nút chính, mục đang chọn (chữ trên nền vàng là CHU)
+    VANG_DAM = "#E3B01B"     # rê chuột trên nút chính
+    VANG_NHAT = "#FBEFC6"    # nền mục đang chọn
+    XANH = "#3B7A50"         # có mặt, tốt, đã chốt
+    XANH_NHAT = "#E3F0E6"
+    CAM = "#A85D12"          # vắng, có tồn tại, chưa chốt
+    CAM_NHAT = "#FBEBD9"
+    DO = "#B3382C"           # lỗi, xoá
 
     @staticmethod
     def q(ma: str, alpha: int = 255) -> QColor:
@@ -39,149 +37,113 @@ class Mau:
         return c
 
 
-MAU_TRANG_THAI = {
-    "chua_cap_nhat": Mau.CHU_MO,
-    "hoan_thanh": Mau.REU,
-    "chua_hoan_thanh": Mau.CAM,
-    "khong_thuc_hien": Mau.DO,
-}
+PHONG_CHU = "Be Vietnam Pro"          # nội dung, nút, bảng
+PHONG_TIEU_DE = "Source Serif 4"      # tiêu đề trang, số lớn
 
-KY_HIEU_TRANG_THAI = {"chua_cap_nhat": "—", "hoan_thanh": "HT", "chua_hoan_thanh": "CHT", "khong_thuc_hien": "KTH"}
-
-PHONG_TIEU_DE = "Chakra Petch"
-PHONG_NOI_DUNG = "Barlow Semi Condensed"
-PHONG_HUY_HIEU = "Saira Stencil One"
+VUA = QFont.Weight.Medium
+DAM = QFont.Weight.DemiBold
 
 
 def nap_phong_chu() -> None:
-    thu_muc = thu_muc_tai_nguyen() / "phong_chu"
-    for tep in sorted(thu_muc.glob("*.ttf")):
+    for tep in sorted((thu_muc_tai_nguyen() / "phong_chu").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(tep))
 
 
-def phong(ho: str = PHONG_NOI_DUNG, co: float = 13, dam: QFont.Weight = QFont.Weight.Normal,
-          gian: float = 0.0, hoa: bool = False) -> QFont:
+def phong(co: float = 15, dam: QFont.Weight = QFont.Weight.Normal, ho: str = PHONG_CHU) -> QFont:
     f = QFont(ho)
     f.setPixelSize(round(co))
     f.setWeight(dam)
     f.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
-    if gian:
-        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, gian)
-    if hoa:
-        f.setCapitalization(QFont.Capitalization.AllUppercase)
     return f
 
 
-def phong_nhan(co: float = 11) -> QFont:
-    """Nhãn nhỏ in hoa giãn cách – dùng cho tiêu đề cột, nhãn trường."""
-    return phong(PHONG_TIEU_DE, co + 0.5, QFont.Weight.DemiBold, gian=1.4, hoa=True)
-
-
-def phong_so(co: float = 36) -> QFont:
-    return phong(PHONG_TIEU_DE, co, QFont.Weight.Bold)
+def phong_tieu_de(co: float = 30) -> QFont:
+    return phong(co, VUA, PHONG_TIEU_DE)
 
 
 M = Mau
-_BT = (thu_muc_tai_nguyen() / "bieu_tuong").as_posix()  # biểu tượng SVG nhúng (mũi tên)
+_BT = (thu_muc_tai_nguyen() / "bieu_tuong").as_posix()
 QSS = f"""
-* {{
-    color: {M.CHU};
-    outline: none;
-}}
-QMainWindow, QDialog {{ background: {M.NEN}; }}
-QToolTip {{
-    background: {M.NEN_NOI}; color: {M.CHU}; border: 1px solid {M.VANG}; padding: 4px 8px;
-}}
+* {{ color: {M.CHU}; outline: none; }}
+QMainWindow, QDialog, QMessageBox, QWidget#nen {{ background: {M.NEN}; }}
+QWidget#cotBen {{ background: {M.NEN_BEN}; border-right: 1px solid {M.VIEN}; }}
+QToolTip {{ background: {M.CHU}; color: {M.THE}; border: none; padding: 5px 9px; }}
 QLabel {{ background: transparent; }}
+QFrame#the {{ background: {M.THE}; border: 1px solid {M.VIEN}; border-radius: 16px; }}
+QFrame#soan {{ background: {M.THE}; border: 1px solid {M.VIEN_DAM}; border-radius: 20px; }}
+QFrame#soan[dangGo="true"] {{ border: 1px solid {M.VANG_DAM}; }}
+QFrame#soan QPlainTextEdit {{ border: none; padding: 0; background: transparent; }}
+
+/* ---------- nút ---------- */
+QPushButton {{
+    background: {M.THE}; border: 1px solid {M.VIEN_DAM}; border-radius: 11px; padding: 9px 16px;
+}}
+QPushButton:hover {{ background: {M.NEN_NOI}; }}
+QPushButton:pressed {{ background: {M.VIEN}; }}
+QPushButton:focus {{ border-color: {M.CHU_MO}; }}
+QPushButton:disabled {{ color: {M.CHU_MO}; background: {M.NEN_NOI}; border-color: {M.VIEN}; }}
+QPushButton[kieu="chinh"] {{ background: {M.VANG}; border-color: {M.VANG}; }}
+QPushButton[kieu="chinh"]:hover {{ background: {M.VANG_DAM}; border-color: {M.VANG_DAM}; }}
+QPushButton[kieu="chinh"]:pressed {{ background: #D3A212; }}
+QPushButton[kieu="chinh"]:focus {{ border-color: #B98A0E; }}
+QPushButton[kieu="chinh"]:disabled {{ background: {M.NEN_NOI}; border-color: {M.VIEN}; }}
+QPushButton[kieu="mo"] {{ background: transparent; border-color: transparent; }}
+QPushButton[kieu="mo"]:hover {{ background: {M.VIEN}; }}
+QPushButton[kieu="mo"]:focus {{ border-color: {M.VIEN_DAM}; }}
+QPushButton[tron="true"] {{ padding: 9px; }}
 
 /* ---------- ô nhập ---------- */
-QLineEdit, QDateEdit, QTimeEdit, QSpinBox, QComboBox, QPlainTextEdit {{
-    background: {M.NEN_SAU};
-    border: 1px solid {M.VIEN};
-    border-left: 3px solid {M.VIEN_SANG};
-    padding: 6px 10px;
-    min-height: 22px;
-    selection-background-color: {M.VANG};
-    selection-color: {M.NEN};
+QLineEdit, QDateEdit, QComboBox, QPlainTextEdit {{
+    background: {M.THE}; border: 1px solid {M.VIEN_DAM}; border-radius: 11px; padding: 8px 12px;
+    min-height: 24px; selection-background-color: {M.VANG}; selection-color: {M.CHU};
 }}
-QLineEdit:hover, QDateEdit:hover, QTimeEdit:hover, QSpinBox:hover, QComboBox:hover, QPlainTextEdit:hover {{
-    border-color: {M.VIEN_SANG};
+QLineEdit:hover, QDateEdit:hover, QComboBox:hover {{ border-color: {M.CHU_MO}; }}
+QLineEdit:focus, QDateEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {M.VANG_DAM}; }}
+QLineEdit:disabled, QDateEdit:disabled, QPlainTextEdit:disabled {{ color: {M.CHU_MO}; background: {M.NEN_NOI}; }}
+QComboBox QLineEdit {{ border: none; padding: 0; background: transparent; min-height: 0; }}
+QComboBox::drop-down, QDateEdit::drop-down {{ border: none; width: 30px; }}
+QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url("{_BT}/xuong.svg"); width: 16px; height: 16px; }}
+QAbstractItemView {{
+    background: {M.THE}; border: 1px solid {M.VIEN_DAM};
+    selection-background-color: {M.VANG_NHAT}; selection-color: {M.CHU};
 }}
-QLineEdit:focus, QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {{
-    border-color: {M.VANG_TOI}; border-left: 3px solid {M.VANG};
+QComboBox QAbstractItemView::item {{ min-height: 32px; padding: 2px 8px; }}
+QCheckBox {{ spacing: 9px; }}
+QCheckBox::indicator {{
+    width: 18px; height: 18px; border: 1px solid {M.CHU_MO}; border-radius: 6px; background: {M.THE};
 }}
-QLineEdit[loi="true"] {{ border-left: 3px solid {M.DO}; }}
-QComboBox::drop-down, QDateEdit::drop-down {{
-    border: none; width: 26px;
+QCheckBox::indicator:checked {{
+    background: {M.VANG}; border-color: {M.VANG_DAM}; image: url("{_BT}/dau_trang.svg");
 }}
-QComboBox::down-arrow, QDateEdit::down-arrow {{
-    image: url("{_BT}/mui_ten_xuong.svg"); width: 10px; height: 6px; margin-right: 8px;
-}}
-QComboBox QAbstractItemView {{
-    background: {M.NEN_NOI}; border: 1px solid {M.VANG_TOI};
-    selection-background-color: {M.VANG}; selection-color: {M.NEN}; padding: 2px;
-}}
-QSpinBox::up-button, QSpinBox::down-button, QTimeEdit::up-button, QTimeEdit::down-button {{ width: 0; border: none; }}
 
 /* ---------- lịch ---------- */
-QCalendarWidget QWidget {{ alternate-background-color: {M.NEN_TAM}; }}
-QCalendarWidget QToolButton {{
-    color: {M.CHU}; background: transparent; font-family: "{PHONG_TIEU_DE}"; font-weight: 600; padding: 4px 8px;
-}}
-QCalendarWidget QToolButton:hover {{ color: {M.VANG}; }}
-QCalendarWidget #qt_calendar_navigationbar {{ background: {M.NEN_NOI}; border-bottom: 2px solid {M.VANG}; }}
-QCalendarWidget QAbstractItemView {{
-    background: {M.NEN_TAM}; selection-background-color: {M.VANG}; selection-color: {M.NEN};
-    color: {M.CHU};
-}}
-QCalendarWidget QAbstractItemView:disabled {{ color: {M.CHU_MO}; }}
+QCalendarWidget QWidget {{ background: {M.THE}; alternate-background-color: {M.NEN}; }}
+QCalendarWidget QToolButton {{ background: transparent; border: none; border-radius: 8px; padding: 6px 10px; }}
+QCalendarWidget QToolButton:hover {{ background: {M.NEN_NOI}; }}
+QCalendarWidget QToolButton#qt_calendar_prevmonth {{ qproperty-icon: url("{_BT}/trai.svg"); }}
+QCalendarWidget QToolButton#qt_calendar_nextmonth {{ qproperty-icon: url("{_BT}/phai.svg"); }}
+QCalendarWidget QAbstractItemView {{ border: none; selection-background-color: {M.VANG}; }}
+QCalendarWidget QAbstractItemView:disabled {{ color: {M.VIEN_DAM}; }}
 
 /* ---------- bảng ---------- */
-QTableView, QTableWidget, QListWidget {{
-    background: transparent;
-    border: none;
-    gridline-color: {M.VIEN};
-    selection-background-color: {M.NEN_NOI};
-    selection-color: {M.CHU};
-}}
-QTableView::item, QTableWidget::item {{ padding: 0 10px; border-bottom: 1px solid {M.VIEN}; }}
-QTableView::item:selected, QTableWidget::item:selected {{
-    background: {M.NEN_NOI}; color: {M.CHU}; border-bottom: 1px solid {M.VANG_TOI};
-}}
-QTableView::item:hover, QTableWidget::item:hover {{ background: #161C15; }}
-QHeaderView {{ background: transparent; }}
+QTableWidget {{ background: transparent; border: none; selection-background-color: {M.VANG_NHAT}; }}
+QTableWidget::item {{ padding: 0 10px; border-bottom: 1px solid {M.NEN_NOI}; }}
+QTableWidget::item:selected {{ background: {M.VANG_NHAT}; color: {M.CHU}; }}
+QHeaderView {{ background: transparent; border: none; }}
 QHeaderView::section {{
-    background: {M.NEN_SAU};
-    color: {M.CHU_PHU};
-    font-family: "{PHONG_TIEU_DE}"; font-size: 11px; font-weight: 600;
-    border: none; border-bottom: 2px solid {M.VIEN_SANG};
-    padding: 9px 10px;
+    background: transparent; color: {M.CHU_PHU}; border: none; border-bottom: 1px solid {M.VIEN}; padding: 9px 13px;
 }}
-QTableCornerButton::section {{ background: {M.NEN_SAU}; border: none; }}
 QHeaderView::section:hover {{ color: {M.CHU}; }}
-QHeaderView#tieuDeSapXep::section {{ padding-right: 26px; }}
-QHeaderView#tieuDeSapXep::up-arrow, QHeaderView#tieuDeSapXep::down-arrow {{ image: none; width: 0px; height: 0px; }}
-QHeaderView::down-arrow {{
-    image: url("{_BT}/mui_ten_xuong.svg"); width: 9px; height: 6px; subcontrol-position: center right; right: 8px;
-}}
-QHeaderView::up-arrow {{
-    image: url("{_BT}/mui_ten_len.svg"); width: 9px; height: 6px; subcontrol-position: center right; right: 8px;
-}}
+QHeaderView::down-arrow {{ image: url("{_BT}/xuong.svg"); width: 13px; height: 13px; subcontrol-position: center right; right: 6px; }}
+QHeaderView::up-arrow {{ image: url("{_BT}/len.svg"); width: 13px; height: 13px; subcontrol-position: center right; right: 6px; }}
 
-/* ---------- thanh cuộn: mảnh, góc vuông ---------- */
-QScrollBar:vertical {{ background: transparent; width: 8px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: {M.VIEN_SANG}; min-height: 32px; }}
-QScrollBar::handle:vertical:hover {{ background: {M.VANG}; }}
-QScrollBar:horizontal {{ background: transparent; height: 8px; margin: 0; }}
-QScrollBar::handle:horizontal {{ background: {M.VIEN_SANG}; min-width: 32px; }}
-QScrollBar::handle:horizontal:hover {{ background: {M.VANG}; }}
+/* ---------- cuộn ---------- */
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {M.VIEN_DAM}; border-radius: 4px; min-height: 36px; }}
+QScrollBar::handle:vertical:hover {{ background: {M.CHU_MO}; }}
+QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 2px; }}
+QScrollBar::handle:horizontal {{ background: {M.VIEN_DAM}; border-radius: 4px; min-width: 36px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
-QScrollArea {{ background: transparent; border: none; }}
-QScrollArea > QWidget > QWidget {{ background: transparent; }}
-
-QCheckBox {{ spacing: 8px; }}
-QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {M.VIEN_SANG}; background: {M.NEN_SAU}; }}
-QCheckBox::indicator:checked {{ background: {M.VANG}; border-color: {M.VANG}; }}
-QMessageBox {{ background: {M.NEN_TAM}; }}
+QScrollArea, QScrollArea > QWidget > QWidget#than {{ background: transparent; border: none; }}
 """

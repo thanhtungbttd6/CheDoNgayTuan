@@ -161,7 +161,7 @@ class Kho:
                 "INSERT INTO khung_gio(che_do_id, bat_dau, ket_thuc, ghi_chu, mua) VALUES (?, ?, ?, ?, ?)",
                 [(che_do_id, *k, mua) for mua, ds in theo_mua.items() for k in ds])
 
-    # ---------------------------------------------------------------- kết quả chế độ
+    # ---------------------------------------------------------------- kết quả từng chế độ (dữ liệu của bản cũ)
     def ket_qua(self, tu_ngay: date, den_ngay: date | None = None) -> dict[tuple[str, int, int], dict]:
         """Khoá: (ngày ISO, che_do_id, don_vi_id)."""
         den_ngay = den_ngay or tu_ngay
@@ -172,25 +172,31 @@ class Kho:
                 (tu_ngay.isoformat(), den_ngay.isoformat()))
         }
 
-    def ket_qua_ngay(self, ngay: date) -> dict[tuple[int, int], dict]:
-        """Khoá: (che_do_id, don_vi_id) trong một ngày."""
-        return {(k[1], k[2]): v for k, v in self.ket_qua(ngay).items()}
-
-    def luu_ket_qua(self, ngay: date, che_do_id: int, don_vi_id: int, trang_thai: str,
-                    quan_so_tham_gia: int | None = None, noi_dung_khac_phuc: str | None = None,
-                    ghi_chu: str | None = None) -> None:
-        nguoi = (self.nguoi_dung or {}).get("ho_ten", "")
+    # ---------------------------------------------------------------- nhận xét chế độ trong ngày
+    def luu_nhan_xet(self, ngay: date, danh_gia: str, noi_dung: str = "") -> None:
+        """``danh_gia`` rỗng: mới ghi nội dung, chưa chọn Tốt / Có tồn tại. Cả hai rỗng thì xoá nhận xét của ngày."""
+        if danh_gia and danh_gia not in danh_muc.DANH_GIA_CHE_DO:
+            raise ValueError(danh_gia)
         with self.db:
+            if not danh_gia and not noi_dung:
+                self.db.execute("DELETE FROM nhan_xet_che_do WHERE ngay = ?", (ngay.isoformat(),))
+                return
             self.db.execute(
-                """INSERT INTO ket_qua_che_do(ngay, che_do_id, don_vi_id, trang_thai, quan_so_tham_gia,
-                       noi_dung_khac_phuc, ghi_chu, nguoi_cap_nhat, cap_nhat_luc)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(ngay, che_do_id, don_vi_id) DO UPDATE SET
-                       trang_thai = excluded.trang_thai, quan_so_tham_gia = excluded.quan_so_tham_gia,
-                       noi_dung_khac_phuc = excluded.noi_dung_khac_phuc, ghi_chu = excluded.ghi_chu,
+                """INSERT INTO nhan_xet_che_do(ngay, danh_gia, noi_dung, nguoi_cap_nhat, cap_nhat_luc)
+                   VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(ngay) DO UPDATE SET danh_gia = excluded.danh_gia, noi_dung = excluded.noi_dung,
                        nguoi_cap_nhat = excluded.nguoi_cap_nhat, cap_nhat_luc = excluded.cap_nhat_luc""",
-                (ngay.isoformat(), che_do_id, don_vi_id, trang_thai, quan_so_tham_gia,
-                 noi_dung_khac_phuc, ghi_chu, nguoi, datetime.now().isoformat(timespec="seconds")))
+                (ngay.isoformat(), danh_gia, noi_dung, (self.nguoi_dung or {}).get("ho_ten", ""),
+                 datetime.now().isoformat(timespec="seconds")))
+
+    def lay_nhan_xet(self, ngay: date) -> dict | None:
+        return self.ds_nhan_xet(ngay, ngay).get(ngay.isoformat())
+
+    def ds_nhan_xet(self, tu_ngay: date, den_ngay: date) -> dict[str, dict]:
+        """Khoá: ngày ISO. Ngày chưa ghi thì không có trong kết quả."""
+        return {h["ngay"]: dict(h) for h in self.db.execute(
+            "SELECT * FROM nhan_xet_che_do WHERE ngay BETWEEN ? AND ? ORDER BY ngay",
+            (tu_ngay.isoformat(), den_ngay.isoformat()))}
 
     # ---------------------------------------------------------------- quân nhân
     def danh_sach_quan_nhan(self, don_vi_id: int | None = None, tu_khoa: str = "",
