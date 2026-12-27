@@ -8,10 +8,11 @@ from PySide6.QtCore import QDate, QEvent, QTimer
 from PySide6.QtWidgets import QFrame, QPlainTextEdit, QVBoxLayout
 
 from chedongaytuan import bao_cao as bc
+from chedongaytuan.giao_dien import thong_bao
 from chedongaytuan.giao_dien.chu_de import DAM, VUA, Mau, phong
 from chedongaytuan.giao_dien.man_hinh.co_so import ManHinh, chieu_cao_vua, ngay_tu_o, o_bang, o_ngay, tao_bang
 from chedongaytuan.giao_dien.man_hinh.hop_thoai import HopDanhSachVang, HopGhiVang, HopSoChot
-from chedongaytuan.giao_dien.man_hinh.xuat import tham_so, xuat_file
+from chedongaytuan.giao_dien.man_hinh.xuat import tham_so, xuat_va_mo
 from chedongaytuan.giao_dien.thanh_phan import BoChon, ChiSo, NhanTrangThai, Nut, The, hang, nhan
 from chedongaytuan.nghiep_vu import danh_muc as dm
 from chedongaytuan.nghiep_vu.thong_ke import so_lieu_chot
@@ -176,20 +177,35 @@ class ManHinhQuanSo(ManHinh):
             self.bao("Chưa thể chốt ngày chưa tới", True)
             return
         if self.chon_danh_gia.chon < 0:
-            self.bao("Chọn chế độ Tốt hoặc Có tồn tại rồi mới chốt ngày", True)
+            thong_bao.bao(self.window(), "canh_bao", "Chưa đánh giá chế độ",
+                          "Chọn Tốt hoặc Có tồn tại ở khung Chế độ trong ngày rồi mới chốt.")
             return
         if DANH_GIA[self.chon_danh_gia.chon] == "co_ton_tai" and not self.o_nhan_xet.toPlainText().strip():
-            self.bao("Ghi nội dung tồn tại vào ô nhận xét rồi mới chốt ngày", True)
+            thong_bao.bao(self.window(), "canh_bao", "Chưa ghi nội dung tồn tại",
+                          "Đã chọn Có tồn tại. Hãy ghi rõ nội dung vào ô nhận xét rồi mới chốt.")
             self.o_nhan_xet.setFocus()
+            return
+        hien_tai = self.kho.lap_ban_chot(self.ngay)
+        if not hien_tai["tong"]:
+            thong_bao.bao(self.window(), "canh_bao", "Chưa có quân nhân nào",
+                          "Vào mục Quân nhân, thêm danh sách của đại đội rồi mới chốt.")
+            return
+        cu = self.kho.lay_chot(self.ngay)
+        if cu and so_lieu_chot(cu) != so_lieu_chot(hien_tai) and not thong_bao.hoi(
+                self.window(), "Chốt lại ngày này?",
+                f"Số đã chốt: có mặt {cu['co_mat']}/{cu['tong']}, vắng {cu['vang']}.\n"
+                f"Số hiện tại: có mặt {hien_tai['co_mat']}/{hien_tai['tong']}, vắng {hien_tai['vang']}.\n"
+                "Chốt lại sẽ thay số đã chốt.", "Chốt lại", "Giữ số cũ", "canh_bao"):
             return
         ban = self.kho.chot_quan_so(self.ngay)
         self.lam_moi()
-        self.bao(f"Đã chốt ngày {self.ngay:%d/%m/%Y}: có mặt {ban['co_mat']}/{ban['tong']}, vắng {ban['vang']}")
+        if thong_bao.bao(self.window(), "chot", f"Đã chốt ngày {self.ngay:%d/%m/%Y}",
+                         f"Có mặt {ban['co_mat']}/{ban['tong']}, vắng {ban['vang']}.", ("Đóng", "Xuất báo cáo")) == 1:
+            self.xuat_bao_cao()
 
     def xuat_bao_cao(self):
         self.luu_dang_go()
-        duong = xuat_file(self.kho, bc.BaoCaoQuanSo(), tham_so(self.kho, ky="ngay", ngay=self.ngay), "docx")
-        self.bao(f"Đã xuất {duong.name}")
+        xuat_va_mo(self, bc.BaoCaoQuanSo(), tham_so(self.kho, ky="ngay", ngay=self.ngay), "docx")
 
     def mo_ghi_vang(self):
         if HopGhiVang(self.window(), self.kho, self.ngay).exec():

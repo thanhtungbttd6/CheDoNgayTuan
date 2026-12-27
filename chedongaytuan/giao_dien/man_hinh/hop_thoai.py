@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QDialog, QHBoxLayout, QLineEdit, QMessageBox,
-                               QVBoxLayout)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QHBoxLayout, QLineEdit, QVBoxLayout)
 
 from chedongaytuan.du_lieu.kho import Kho
+from chedongaytuan.giao_dien import am_thanh, thong_bao
 from chedongaytuan.giao_dien.chu_de import DAM, VUA, Mau, phong, phong_tieu_de
 from chedongaytuan.giao_dien.man_hinh.co_so import VAI_TRO_ID, ngay_tu_o, o_bang, o_ngay, tao_bang
 from chedongaytuan.giao_dien.thanh_phan import Nut, nhan, truong
@@ -19,7 +19,7 @@ def ngay_vn(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%d/%m/%Y")
 
 
-class HopThoai(QDialog):
+class HopThoai(thong_bao.HopCoNen):
     """Khung chung: tiêu đề, nội dung, hàng nút dưới cùng (có sẵn nút đóng)."""
 
     def __init__(self, cha, tieu_de: str, rong: int, nut_dong: str = "Đóng"):
@@ -40,6 +40,11 @@ class HopThoai(QDialog):
         dong.clicked.connect(self.reject)
         self.hang_nut.addWidget(dong)
         bo.addLayout(self.hang_nut)
+
+    def bao_loi(self, van_ban: str) -> None:
+        """Ghi lỗi ngay trong hộp thoại (nhãn ``loi``) kèm tiếng báo."""
+        self.loi.setText(van_ban)
+        am_thanh.phat("loi")
 
 
 class HopGhiVang(HopThoai):
@@ -91,13 +96,22 @@ class HopGhiVang(HopThoai):
     def luu(self):
         qn_id = self._quan_nhan_id()
         if qn_id is None:
-            self.loi.setText("Chọn một quân nhân trong danh sách")
+            self.bao_loi("Chọn một quân nhân trong danh sách")
             return
         tu = ngay_tu_o(self.o_tu)
         den = None if self.o_chua_ro.isChecked() else ngay_tu_o(self.o_den)
         if den and den < tu:
-            self.loi.setText("Ngày về không được trước ngày đi")
+            self.bao_loi("Ngày về không được trước ngày đi")
             return
+        trung = self.kho.vang_trung(qn_id, tu, den)
+        if trung:
+            ten = self.o_qn.currentText().split(" · ")[0]
+            den_cu = f"đến {ngay_vn(trung['den_ngay'])}" if trung["den_ngay"] else "chưa rõ ngày về"
+            if not thong_bao.hoi(self, "Người này đã được ghi vắng",
+                                 f"{ten} đã ghi {dm.nhan(dm.LY_DO_VANG, trung['ly_do']).lower()} từ "
+                                 f"{ngay_vn(trung['tu_ngay'])}, {den_cu}. Vẫn ghi thêm lần này?",
+                                 "Vẫn ghi", "Xem lại", "canh_bao"):
+                return
         self.kho.them_vang(qn_id, self.o_ly_do.currentData(), tu, den, self.o_ghi_chu.text().strip())
         self.accept()
 
@@ -138,13 +152,14 @@ class HopDanhSachVang(HopThoai):
     def _chon(self) -> int | None:
         r = self.bang.currentRow()
         if r < 0:
-            self.loi.setText("Chưa chọn quân nhân nào trong danh sách.")
+            self.bao_loi("Chưa chọn quân nhân nào trong danh sách.")
             return None
         return self.bang.item(r, 0).data(VAI_TRO_ID)
 
-    def _xong(self, loi_nhan: str):
+    def _xong(self, loi_nhan: str, tieng: str = "thanh_cong"):
         self.nap()
         self.loi.setText(loi_nhan)
+        am_thanh.phat(tieng)
         self.da_doi.emit()
 
     def da_ve(self):
@@ -158,17 +173,13 @@ class HopDanhSachVang(HopThoai):
         if vid is None:
             return
         ten = self.bang.item(self.bang.currentRow(), 0).text()
-        hop = QMessageBox(QMessageBox.Icon.Question, "Xoá lần vắng mặt", f"Xoá lần vắng mặt này của {ten}?", parent=self)
-        co = hop.addButton("Xoá", QMessageBox.ButtonRole.AcceptRole)
-        khong = hop.addButton("Không xoá", QMessageBox.ButtonRole.RejectRole)
-        hop.setDefaultButton(khong)
-        hop.exec()
-        if hop.clickedButton() is co:
+        if thong_bao.hoi(self, "Xoá lần vắng mặt", f"Xoá lần vắng mặt này của {ten}? Chỉ xoá khi ghi nhầm.",
+                         "Xoá", "Không xoá", "xoa"):
             self.xoa(vid)
 
     def xoa(self, vid: int):
         self.kho.xoa_vang(vid)
-        self._xong("Đã xoá.")
+        self._xong("Đã xoá.", "xoa")
 
 
 class HopSoChot(HopThoai):

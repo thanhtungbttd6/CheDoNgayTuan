@@ -3,26 +3,23 @@
     python -m pip install -r requirements-dong-goi.txt
     python -m chedongaytuan.cong_cu.dong_goi_demo            # kết quả: dong-goi/CheDoNgayTuan-Demo-<ngày>.zip
 
-Chỉ dùng để làm bản demo; việc phát triển hằng ngày vẫn chạy bằng ``python -m chedongaytuan``.
+Bản demo KHÔNG hỏi key bản quyền: chỉ để khách xem thử. Bản bán cho khách tạo bằng ``dong_goi.py``.
+Việc phát triển hằng ngày vẫn chạy bằng ``python -m chedongaytuan``.
 Phải chạy trên Windows (PyInstaller không đóng gói chéo hệ điều hành). Dữ liệu mẫu không đóng sẵn trong gói mà được
 tạo ở lần chạy đầu tiên, nên ngày tháng trong dữ liệu mẫu luôn là ngày gần với lúc khách mở phần mềm.
 """
 
 from __future__ import annotations
 
-import os
 import shutil
-import subprocess
 import sys
-import tempfile
 import zipfile
 from datetime import date
 from pathlib import Path
 
-GOC = Path(__file__).resolve().parents[2]
-RA = GOC / "dong-goi"
+from chedongaytuan.cong_cu.dong_goi import GOC, RA, TEN, chay_thu, dong_goi_exe
+
 TEN_THU_MUC = "CheDoNgayTuan-Demo"
-TEN_FILE_CHAY = "QuanLyCheDoNgayTuan"
 
 HUONG_DAN = """PHẦN MỀM QUẢN LÝ QUÂN SỐ VÀ CHẾ ĐỘ – CẤP ĐẠI ĐỘI
 Bản dùng thử (demo) – {ngay}
@@ -61,62 +58,21 @@ Bản dùng thử (demo) – {ngay}
 """
 
 
-def _bieu_tuong(duong: Path) -> Path | None:
-    """Vẽ logo ra file .ico cho file chạy (bỏ qua nếu Qt không ghi được .ico)."""
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from chedongaytuan.ung_dung import bieu_tuong, tao_app
-
-    tao_app([sys.argv[0]])
-    ok = bieu_tuong(256).pixmap(256, 256).toImage().save(str(duong), "ICO")
-    return duong if ok and duong.exists() else None
-
-
-def _chay_thu(thu_muc: Path) -> None:
-    """Mở bản đóng gói ẩn, đợi tự đóng; phải tạo được CSDL có dữ liệu mẫu."""
-    tam = Path(tempfile.mkdtemp(prefix="cdnt-thu-"))
-    moi_truong = {**os.environ, "CDNT_THU_MUC_DU_LIEU": str(tam), "QT_QPA_PLATFORM": "offscreen",
-                  "CDNT_TU_THOAT_SAU_MS": "4000"}
-    kq = subprocess.run([str(thu_muc / f"{TEN_FILE_CHAY}.exe")], env=moi_truong, timeout=180)
-    csdl = tam / "che-do-ngay-tuan.db"
-    if kq.returncode != 0 or not csdl.exists() or csdl.stat().st_size < 50_000:
-        raise SystemExit(f"Chạy thử bản đóng gói thất bại (mã {kq.returncode}).")
-    print(f"Chạy thử bản đóng gói: được (CSDL mẫu {csdl.stat().st_size // 1024} KB).")
-
-
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if sys.platform != "win32":
         print("Cần chạy trên Windows: PyInstaller chỉ đóng gói cho hệ điều hành đang chạy.")
         return 1
-    import PyInstaller.__main__
-
-    tam = RA / "tam"
-    shutil.rmtree(RA, ignore_errors=True)
-    tam.mkdir(parents=True)
-    tham_so = [
-        str(GOC / "chedongaytuan" / "ban_demo.py"),
-        "--name", TEN_FILE_CHAY,
-        "--windowed", "--noconfirm", "--clean",
-        "--paths", str(GOC),
-        "--add-data", f"{GOC / 'chedongaytuan' / 'tai_nguyen'}{os.pathsep}chedongaytuan/tai_nguyen",
-        "--collect-submodules", "chedongaytuan",
-        "--exclude-module", "pytest",
-        "--exclude-module", "tkinter",
-        "--distpath", str(tam / "dist"),
-        "--workpath", str(tam / "build"),
-        "--specpath", str(tam),
-    ]
-    ico = _bieu_tuong(tam / "bieu-tuong.ico")
-    if ico:
-        tham_so += ["--icon", str(ico)]
-    PyInstaller.__main__.run(tham_so)
-
-    goi = RA / TEN_THU_MUC
-    shutil.move(str(tam / "dist" / TEN_FILE_CHAY), str(goi))
-    _chay_thu(goi)
+    tam, goi = RA / "tam-demo", RA / TEN_THU_MUC
+    phan_mem = dong_goi_exe(GOC / "chedongaytuan" / "ban_demo.py", tam)
+    shutil.rmtree(goi, ignore_errors=True)
+    shutil.move(str(phan_mem), str(goi))
+    csdl = chay_thu(goi) / "che-do-ngay-tuan.db"
+    if not csdl.exists() or csdl.stat().st_size < 50_000:
+        raise SystemExit("Bản demo không tạo được dữ liệu mẫu.")
     (goi / "HUONG-DAN-SU-DUNG.txt").write_text(
-        HUONG_DAN.format(ngay=f"{date.today():%d/%m/%Y}", exe=TEN_FILE_CHAY), encoding="utf-8-sig")
+        HUONG_DAN.format(ngay=f"{date.today():%d/%m/%Y}", exe=TEN), encoding="utf-8-sig")
 
     zip_ra = RA / f"{TEN_THU_MUC}-{date.today():%Y%m%d}.zip"
     with zipfile.ZipFile(zip_ra, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:

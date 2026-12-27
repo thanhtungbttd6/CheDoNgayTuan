@@ -12,6 +12,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from chedongaytuan.cau_hinh import thu_muc_tai_nguyen
+from chedongaytuan.giao_dien import am_thanh
 from chedongaytuan.giao_dien.chu_de import DAM, VUA, Mau, phong, phong_tieu_de
 
 Q = Mau.q
@@ -116,6 +117,7 @@ class Nut(QPushButton):
         self.setFont(phong(15, DAM if kieu == "chinh" else VUA))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAutoDefault(False)
+        self.pressed.connect(lambda: am_thanh.phat("bam"))
         if hinh:
             self.setIcon(bieu_tuong(hinh))
             self.setIconSize(QSize(20, 20))
@@ -192,6 +194,7 @@ class BoChon(QWidget):
         self._truot.setStartValue(self._o[cu] if cu >= 0 else self._o[i])
         self._truot.setEndValue(self._o[i])
         self._truot.start()
+        am_thanh.phat("chuyen_muc")
         self.doi.emit(i)
 
     def _tai(self, x: float) -> int:
@@ -276,6 +279,7 @@ class CotMuc(QWidget):
     def mousePressEvent(self, e):
         i = int(e.position().y() // self.CAO)
         if 0 <= i < len(self.muc):
+            am_thanh.phat("chuyen_muc")
             self.chon.emit(i)
 
     def paintEvent(self, _):
@@ -347,6 +351,7 @@ class ThongBaoNhanh(QLabel):
         self.adjustSize()
         self.move((self.parentWidget().width() - self.width()) // 2, 20)
         self.raise_()
+        am_thanh.phat("loi" if loi else "thanh_cong")
         self._mo.setOpacity(0.0)
         self.show()
         self._chay(1.0, 180)

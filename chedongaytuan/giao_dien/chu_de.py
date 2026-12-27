@@ -29,6 +29,7 @@ class Mau:
     CAM = "#A85D12"          # vắng, có tồn tại, chưa chốt
     CAM_NHAT = "#FBEBD9"
     DO = "#B3382C"           # lỗi, xoá
+    DO_NHAT = "#F9E3E0"
 
     @staticmethod
     def q(ma: str, alpha: int = 255) -> QColor:
@@ -67,6 +68,7 @@ QSS = f"""
 * {{ color: {M.CHU}; outline: none; }}
 QMainWindow, QDialog, QMessageBox, QWidget#nen {{ background: {M.NEN}; }}
 QWidget#cotBen {{ background: {M.NEN_BEN}; border-right: 1px solid {M.VIEN}; }}
+QDialog#hopThe {{ background: transparent; }}
 QToolTip {{ background: {M.CHU}; color: {M.THE}; border: none; padding: 5px 9px; }}
 QLabel {{ background: transparent; }}
 QFrame#the {{ background: {M.THE}; border: 1px solid {M.VIEN}; border-radius: 16px; }}

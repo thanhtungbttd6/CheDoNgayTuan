@@ -1,0 +1,89 @@
+name: dong-goi
+
+# Thử tạo bộ cài như trên máy người cung cấp, cài lên máy ảo, kích hoạt rồi đăng nhập.
+# Bộ cài ở đây KHÔNG gửi khách: khoá bí mật chỉ sinh tạm cho lần chạy này. Bản gửi khách tạo bằng dong-goi.bat.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, "claude/**"]
+    paths:
+      - "chedongaytuan/**"
+      - "cai-dat/**"
+      - "*.bat"
+      - "requirements*.txt"
+      - ".github/workflows/dong-goi.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dong-goi:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tạo bộ cài bằng dong-goi.bat
+        shell: cmd
+        run: call dong-goi.bat
+      - name: Cài thử, kích hoạt và đăng nhập
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item anh -ItemType Directory | Out-Null
+          function Chup($ten) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $anh = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($anh).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $anh.Save("$PWD/anh/$ten.png")
+          }
+          function Mo {
+            $p = Start-Process "$env:LOCALAPPDATA/Programs/QuanLyCheDoNgayTuan/QuanLyCheDoNgayTuan.exe" -PassThru
+            Start-Sleep 12
+            if ($p.HasExited) { throw "Phần mềm tự thoát với mã $($p.ExitCode)" }
+            $p.Refresh()
+            $p
+          }
+          $cai = Get-Item dong-goi/CaiDat-*.exe
+          "Bộ cài: $($cai.Name), $([math]::Round($cai.Length / 1MB)) MB"
+          $kq = Start-Process $cai /VERYSILENT, /SUPPRESSMSGBOXES -Wait -PassThru
+          if ($kq.ExitCode) { throw "Bộ cài báo lỗi $($kq.ExitCode)" }
+          if (Get-ChildItem "$env:LOCALAPPDATA/Programs/QuanLyCheDoNgayTuan" -Recurse -Filter "*bi-mat*") { throw "Lộ khoá bí mật" }
+
+          $dl = "$env:LOCALAPPDATA/QuanLyCheDoNgayTuan"
+          $p = Mo
+          Chup "1-chua-kich-hoat"
+          if ($p.MainWindowTitle -ne "Kích hoạt phần mềm") { throw "Chưa kích hoạt mà mở được: $($p.MainWindowTitle)" }
+          if (Test-Path "$dl/che-do-ngay-tuan.db") { throw "Chưa kích hoạt mà đã tạo dữ liệu" }
+          Stop-Process $p; Start-Sleep 2
+
+          $uuid = (Get-CimInstance Win32_ComputerSystemProduct).UUID
+          .venv/Scripts/python -m chedongaytuan.cong_cu.cap_license --uuid $uuid --ra "$dl/license.key" | Out-Null
+          .venv/Scripts/python -c "import sys; from chedongaytuan.du_lieu import du_lieu_mau; from chedongaytuan.du_lieu.kho import Kho; k = Kho(sys.argv[1]); du_lieu_mau.nap(k); k.dong()" "$dl/che-do-ngay-tuan.db"
+          $p = Mo
+          Chup "2-da-kich-hoat"
+          if ($p.MainWindowTitle -ne "Quản lý quân số và chế độ") { throw "Key đúng mà không mở được: $($p.MainWindowTitle)" }
+          (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null
+          Start-Sleep 1
+          [System.Windows.Forms.SendKeys]::SendWait("chihuy{TAB}123456{ENTER}")
+          Start-Sleep 4
+          Chup "3-chao-mung"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Start-Sleep 2
+          Chup "4-vao-lam-viec"
+          $p.CloseMainWindow() | Out-Null
+          Start-Sleep 2
+          Chup "5-nhac-khi-thoat"
+          if ($p.HasExited) { throw "Thoát mà không nhắc chưa chốt (hoặc chưa đăng nhập được)" }
+          Stop-Process $p
+          if ((Get-Item "$dl/nhat-ky-loi.txt").Length -gt 0) { Get-Content "$dl/nhat-ky-loi.txt"; throw "Có lỗi trong nhật ký" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anh-ban-cai
+          path: anh
+          if-no-files-found: ignore

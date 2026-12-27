@@ -71,7 +71,7 @@ def test_mo_tat_ca_man_hinh_vua_man_hinh_nho(cs):
     cs.mo(0)
     assert tieu_de.width() >= tieu_de.sizeHint().width()  # không bị cắt chữ
     cs.mo(3)
-    for i in range(4):
+    for i in range(5):
         cs.man_hinh[3].chon_phan.bam(i)
         assert cs.man_hinh[3].phan[i].isVisible()
 
@@ -162,3 +162,99 @@ def test_cai_dat_don_vi_va_nguoi_ky(cs, kho):
     cd.o_nguoi_ky.setText("Đại úy Nguyễn Văn Chỉ")
     cd.luu_bao_cao()
     assert tham_so(kho).nguoi_ky == "Đại úy Nguyễn Văn Chỉ"
+
+
+def test_canh_bao_khi_chot(cs, kho, hop_da_hien):
+    qs = cs.man_hinh[0]
+    qs.chot()
+    assert hop_da_hien.kieu() == ["canh_bao"]  # chưa đánh giá chế độ
+    qs.chon_danh_gia.bam(0)
+    hop_da_hien.tra_loi = 0  # Đóng / Giữ số cũ
+    qs.chot()
+    cu = kho.lay_chot(HOM_NAY)
+    qs.chot()
+    assert hop_da_hien.kieu()[1:] == ["chot", "chot"]  # số không đổi thì không hỏi lại
+    dang_vang = {v["quan_nhan_id"] for v in kho.danh_sach_vang(HOM_NAY)}
+    kho.them_vang(next(q["id"] for q in kho.danh_sach_quan_nhan() if q["id"] not in dang_vang), "phep", HOM_NAY, None)
+    qs.chot()
+    assert "Chốt lại" in hop_da_hien[-1].tieu_de and kho.lay_chot(HOM_NAY)["vang"] == cu["vang"]
+    hop_da_hien.tra_loi = 1
+    qs.xuat_bao_cao = lambda: None
+    qs.chot()
+    assert kho.lay_chot(HOM_NAY)["vang"] == cu["vang"] + 1
+
+
+def test_canh_bao_ghi_vang_trung(cs, kho, hop_da_hien):
+    from chedongaytuan.giao_dien.man_hinh.hop_thoai import HopGhiVang
+
+    v = kho.danh_sach_vang(HOM_NAY)[0]
+    so = len(kho.danh_sach_vang())
+    hop = HopGhiVang(cs, kho, HOM_NAY)
+    hop.o_qn.setCurrentIndex(hop.o_qn.findData(v["quan_nhan_id"]))
+    hop_da_hien.tra_loi = 0
+    hop.luu()
+    assert hop_da_hien.kieu() == ["canh_bao"] and len(kho.danh_sach_vang()) == so
+    hop_da_hien.tra_loi = 1
+    hop.luu()
+    assert len(kho.danh_sach_vang()) == so + 1
+
+
+def test_nhac_khi_thoat_ma_chua_chot(cs, kho, hop_da_hien):
+    hop_da_hien.tra_loi = 0
+    assert not cs.close() and cs.isVisible()
+    kho.chot_quan_so(HOM_NAY)
+    assert cs.close() and len(hop_da_hien) == 1  # đã chốt thì thoát luôn
+
+
+def test_bao_loi_khi_khong_xuat_hoac_sao_luu_duoc(cs, kho, hop_da_hien, monkeypatch):
+    from chedongaytuan.giao_dien.man_hinh import xuat
+
+    def het_cho(*_):
+        raise OSError(28, "No space left")
+
+    monkeypatch.setattr(xuat, "xuat_word", het_cho)
+    cs.man_hinh[0].xuat_bao_cao()
+    assert hop_da_hien.kieu() == ["loi"]
+    monkeypatch.setattr(type(kho), "sao_luu", het_cho)
+    cs.man_hinh[3].sao_luu()
+    assert hop_da_hien.kieu() == ["loi", "loi"]
+
+
+def test_sao_luu_va_tat_am_thanh(cs, kho, hop_da_hien):
+    from chedongaytuan.cau_hinh import ds_sao_luu
+    from chedongaytuan.giao_dien import am_thanh
+
+    cd = cs.man_hinh[3]
+    cd.sao_luu()
+    assert len(ds_sao_luu()) == 1 and hop_da_hien.kieu() == ["thanh_cong"]
+    cd.o_am_thanh.click()
+    assert kho.doc("am_thanh") == "0" and not am_thanh._bat
+    cd.o_am_thanh.click()
+    assert am_thanh._bat
+
+
+def test_chao_mung(cs, kho, tmp_path):
+    from chedongaytuan.du_lieu.kho import Kho
+    from chedongaytuan.giao_dien.chao_mung import HopChaoMung
+
+    hop = HopChaoMung(cs, kho)
+    assert not hop.lan_dau and "Hôm nay chưa chốt quân số." in hop.viec
+    moi = Kho(tmp_path / "moi.db")
+    moi.khoi_tao("Đại đội 1", "c1", "Tiểu đoàn 1")
+    assert HopChaoMung(cs, moi).lan_dau
+    moi.dong()
+
+
+def test_du_tep_am_thanh_va_bieu_tuong():
+    """Mọi tên âm thanh, biểu tượng nhắc tới trong mã đều phải có tệp."""
+    import re
+
+    from chedongaytuan.cau_hinh import thu_muc_tai_nguyen
+    from chedongaytuan.giao_dien.thong_bao import KIEU
+
+    ma = "".join(t.read_text(encoding="utf-8") for t in (thu_muc_tai_nguyen().parent / "giao_dien").rglob("*.py"))
+    tieng = {t[3] for t in KIEU.values()} | set(re.findall(r'(?:phat\(|AM_THANH = |tieng: str = )"(\w+)"', ma))
+    assert {"bam", "mo", "chao_mung", "chuyen_muc"} <= tieng
+    assert all((thu_muc_tai_nguyen() / "am_thanh" / f"{t}.wav").exists() for t in tieng)
+    hinh = {t[0] for t in KIEU.values()} | {h for h in re.findall(r'Nut\("[^"]*", "\w+", "(\w+)"', ma)}
+    assert all((thu_muc_tai_nguyen() / "bieu_tuong" / f"{h}.svg").exists() for h in hinh)

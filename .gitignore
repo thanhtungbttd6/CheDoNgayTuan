@@ -20,3 +20,9 @@ du-lieu/
 
 # Bản đóng gói demo
 dong-goi/
+
+# Bản quyền: khoá bí mật và key đã cấp không bao giờ đưa lên git
+khoa-bi-mat*
+da-cap.csv
+*.key
+chedongaytuan/khoa_cong_khai.py

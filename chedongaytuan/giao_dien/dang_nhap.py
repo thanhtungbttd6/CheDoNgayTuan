@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLineEdit, QVBoxLayout, QWidget
 
 from chedongaytuan.du_lieu.kho import Kho
+from chedongaytuan.giao_dien import am_thanh
 from chedongaytuan.giao_dien.chu_de import Mau, phong, phong_tieu_de
 from chedongaytuan.giao_dien.thanh_phan import Logo, Nut, The, nhan, truong
 
@@ -81,6 +82,7 @@ class ManHinhDangNhap(QWidget):
     def _bao_loi(self, van_ban: str):
         self.loi.setText(van_ban)
         self.loi.show()
+        am_thanh.phat("loi")
 
     def dang_nhap(self):
         if self.kho.dang_nhap(self.o_ten.text().strip(), self.o_mk.text()):
