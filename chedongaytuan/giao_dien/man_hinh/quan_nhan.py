@@ -101,7 +101,7 @@ class HopHoSo(HopThoai):
     def luu(self):
         ho_ten = self.o_ho_ten.text().strip()
         if not ho_ten:
-            self.loi.setText("Chưa nhập họ và tên")
+            self.bao_loi("Chưa nhập họ và tên")
             self.o_ho_ten.setFocus()
             return
         self.kho.luu_quan_nhan({

@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import logging
+import sqlite3
 from datetime import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLineEdit
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit
 
-from chedongaytuan.cau_hinh import thu_muc_du_lieu
+from chedongaytuan import __version__, kich_hoat
+from chedongaytuan.cau_hinh import ds_sao_luu, thu_muc_du_lieu
+from chedongaytuan.giao_dien import am_thanh, thong_bao
 from chedongaytuan.giao_dien.chu_de import DAM, VUA, Mau, phong
 from chedongaytuan.giao_dien.man_hinh.co_so import VAI_TRO_ID, ManHinh, chieu_cao_vua, o_bang, tao_bang
-from chedongaytuan.giao_dien.man_hinh.xuat import luu_the_thuc, the_thuc
+from chedongaytuan.giao_dien.man_hinh.xuat import luu_the_thuc, mo_file, the_thuc
 from chedongaytuan.giao_dien.thanh_phan import BoChon, Nut, The, hang, nhan, truong
 from chedongaytuan.nghiep_vu import danh_muc as dm
 
@@ -23,10 +27,11 @@ class ManHinhCaiDat(ManHinh):
 
     def __init__(self, kho, cua_so):
         super().__init__(kho, cua_so)
-        self.chon_phan = BoChon(["Đơn vị", "Báo cáo", "Sao lưu", "Mật khẩu"])
+        self.chon_phan = BoChon(["Đơn vị", "Báo cáo", "Sao lưu", "Mật khẩu", "Phần mềm"])
         self.chon_phan.doi.connect(self.hien_phan)
         self.bo.addWidget(self.chon_phan)
-        self.phan = [self._phan_don_vi(), self._phan_bao_cao(), self._phan_sao_luu(), self._phan_mat_khau()]
+        self.phan = [self._phan_don_vi(), self._phan_bao_cao(), self._phan_sao_luu(), self._phan_mat_khau(),
+                     self._phan_phan_mem()]
         for t in self.phan:
             self.bo.addWidget(t)
         self.bo.addStretch(1)
@@ -78,7 +83,11 @@ class ManHinhCaiDat(ManHinh):
         the.noi_dung.addWidget(self.nhan_dl)
         nut = Nut("Sao lưu ngay", "chinh", "tai_ve")
         nut.clicked.connect(self.sao_luu)
-        the.noi_dung.addWidget(nut, 0, PHAI)
+        nut_mo = Nut("Mở thư mục dữ liệu", "phu", "thu_muc")
+        nut_mo.clicked.connect(lambda: mo_file(thu_muc_du_lieu()))
+        duoi = hang(nut_mo)
+        duoi.addWidget(nut)
+        the.noi_dung.addLayout(duoi)
         return the
 
     def _phan_mat_khau(self) -> The:
@@ -92,6 +101,18 @@ class ManHinhCaiDat(ManHinh):
         nut = Nut("Đổi mật khẩu", "chinh")
         nut.clicked.connect(self.doi_mat_khau)
         the.noi_dung.addWidget(nut, 0, PHAI)
+        return the
+
+    def _phan_phan_mem(self) -> The:
+        the = The()
+        f = the.noi_dung
+        self.o_am_thanh = QCheckBox("Bật âm thanh")
+        self.o_am_thanh.setFont(phong(15, VUA))
+        self.o_am_thanh.clicked.connect(self.doi_am_thanh)
+        f.addWidget(self.o_am_thanh)
+        f.addWidget(nhan(f"Phiên bản {__version__}", phong(15, VUA)))
+        ban_quyen = "Đã kích hoạt cho máy này." if kich_hoat.can_key() else "Bản dùng thử, chưa cần key."
+        f.addWidget(nhan(f"Bản quyền: {ban_quyen}", phong(15), Mau.CHU_PHU))
         return the
 
     def hien_phan(self, i: int):
@@ -108,8 +129,8 @@ class ManHinhCaiDat(ManHinh):
         for khoa, o in (("chuc_vu_ky", self.o_chuc_vu_ky), ("nguoi_ky", self.o_nguoi_ky),
                         ("dia_danh", self.o_dia_danh), ("noi_nhan", self.o_noi_nhan)):
             o.setText(tt[khoa])
-        thu_muc = thu_muc_du_lieu() / "sao-luu"
-        ds = sorted(thu_muc.glob("*.db")) if thu_muc.exists() else []
+        self.o_am_thanh.setChecked(self.kho.doc("am_thanh", "1") == "1")
+        ds = ds_sao_luu()
         lan_cuoi = (datetime.fromtimestamp(ds[-1].stat().st_mtime).strftime("%H:%M ngày %d/%m/%Y")
                     if ds else "chưa sao lưu lần nào")
         self.nhan_dl.setText(
@@ -161,11 +182,24 @@ class ManHinhCaiDat(ManHinh):
 
     def sao_luu(self):
         thu_muc = thu_muc_du_lieu() / "sao-luu"
-        thu_muc.mkdir(exist_ok=True)
         dich = thu_muc / f"sao-luu-{datetime.now():%Y%m%d-%H%M%S}.db"
-        self.kho.sao_luu(dich)
+        try:
+            thu_muc.mkdir(exist_ok=True)
+            self.kho.sao_luu(dich)
+        except (OSError, sqlite3.Error) as loi:
+            logging.exception("Không sao lưu được")
+            dich.unlink(missing_ok=True)
+            thong_bao.bao(self.window(), "loi", "Không sao lưu được", f"Kiểm tra ổ đĩa còn chỗ trống rồi thử lại. ({loi})")
+            return
         self.lam_moi()
-        self.bao(f"Đã sao lưu: {dich.name}")
+        if thong_bao.bao(self.window(), "thanh_cong", "Đã sao lưu dữ liệu",
+                         f"{dich.name}\nNên chép thêm một bản ra USB để phòng máy hỏng.", ("Đóng", "Mở thư mục")) == 1:
+            mo_file(thu_muc)
+
+    def doi_am_thanh(self, bat: bool):
+        self.kho.ghi("am_thanh", "1" if bat else "0")
+        am_thanh.dat_bat(bat)
+        am_thanh.phat("thanh_cong")
 
     def doi_mat_khau(self):
         nd = self.kho.nguoi_dung or {}

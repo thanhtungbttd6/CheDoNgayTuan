@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from chedongaytuan import __version__
 from chedongaytuan.du_lieu.kho import Kho
+from chedongaytuan.giao_dien import am_thanh, thong_bao
 from chedongaytuan.giao_dien.chu_de import DAM, VUA, Mau, phong
 from chedongaytuan.giao_dien.man_hinh import bao_cao, cai_dat, quan_nhan, quan_so
 from chedongaytuan.giao_dien.thanh_phan import CotMuc, Logo, ThongBaoNhanh, nhan
@@ -24,6 +28,8 @@ class CuaSoChinh(QMainWindow):
     def __init__(self, kho: Kho):
         super().__init__()
         self.kho = kho
+        self.nhac_khi_thoat = True
+        am_thanh.dat_bat(kho.doc("am_thanh", "1") == "1")
         self.setWindowTitle("Quản lý quân số và chế độ")
         self.setMinimumSize(1060, 560)
         goc = QWidget()
@@ -84,6 +90,15 @@ class CuaSoChinh(QMainWindow):
         self.man_hinh[i].lam_moi()
         self.ngan_xep.setCurrentIndex(i)
 
+    def _chua_chot_hom_nay(self) -> bool:
+        return bool(self.kho.danh_sach_quan_nhan()) and self.kho.lay_chot(date.today()) is None
+
     def closeEvent(self, e):
         self.man_hinh[0].luu_dang_go()
+        if (self.nhac_khi_thoat and self.isVisible() and not QGuiApplication.instance().isSavingSession()
+                and self._chua_chot_hom_nay()
+                and not thong_bao.hoi(self, "Hôm nay chưa chốt quân số", "Dữ liệu đã nhập vẫn được lưu. Đồng chí muốn thoát "
+                                      "mà chưa chốt?", "Thoát", "Ở lại", "canh_bao")):
+            e.ignore()
+            return
         super().closeEvent(e)

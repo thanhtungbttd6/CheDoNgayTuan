@@ -79,3 +79,17 @@ def test_ten_danh_gia():
     assert ten_danh_gia({"danh_gia": "tot"}) == "Tốt"
     assert ten_danh_gia({"danh_gia": "co_ton_tai"}) == "Có tồn tại"
     assert ten_danh_gia({"danh_gia": ""}) == ten_danh_gia(None) == "Chưa đánh giá"
+
+
+def test_nhac_viec():
+    from datetime import date, timedelta
+
+    from chedongaytuan.nghiep_vu.nhac_viec import nhac_viec
+
+    nay = date(2026, 12, 27)
+    qua, kia = nay - timedelta(days=1), nay - timedelta(days=2)
+    assert nhac_viec(nay, set(), [], None) == ["Hôm nay chưa chốt quân số."]  # mới dùng: chưa nhắc hôm qua, sao lưu
+    assert nhac_viec(nay, {nay, qua, kia}, [], nay) == []
+    viec = nhac_viec(nay, {kia}, ["A", "B", "C", "D", "E"], nay - timedelta(days=9))
+    assert [v.split()[1] for v in viec[:2]] == ["qua", "nay"]
+    assert "A, B, C và 2 đồng chí khác" in viec[2] and "9 ngày" in viec[3]

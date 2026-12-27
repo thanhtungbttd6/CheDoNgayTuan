@@ -11,7 +11,7 @@ from chedongaytuan import bao_cao as bc
 from chedongaytuan.bao_cao.html import xuat_html
 from chedongaytuan.giao_dien.chu_de import Mau, phong
 from chedongaytuan.giao_dien.man_hinh.co_so import ManHinh, ngay_tu_o, o_ngay
-from chedongaytuan.giao_dien.man_hinh.xuat import tham_so, xuat_file
+from chedongaytuan.giao_dien.man_hinh.xuat import tham_so, xuat_va_mo
 from chedongaytuan.giao_dien.thanh_phan import BoChon, Nut, The, hang, nhan, truong
 
 
@@ -127,5 +127,4 @@ class ManHinhBaoCao(ManHinh):
         self.trang.dat(self.mau.lap(self.kho, ts), ts)
 
     def xuat(self, dinh_dang: str):
-        duong = xuat_file(self.kho, self.mau, self.tham_so(), dinh_dang)
-        self.bao(f"Đã xuất {duong.name}")
+        xuat_va_mo(self, self.mau, self.tham_so(), dinh_dang)

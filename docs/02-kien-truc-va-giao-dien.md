@@ -8,8 +8,8 @@ chedongaytuan/
 ├── du_lieu/       SQLite: lược đồ (csdl.py), kho truy vấn (kho.py), dữ liệu mẫu
 ├── bao_cao/       mẫu báo cáo → VanBanBaoCao → excel.py / word.py / html.py (xem trước)
 ├── giao_dien/     PySide6: chu_de.py, thanh_phan.py, cua_so_chinh.py, dang_nhap.py, man_hinh/*
-├── cong_cu/       công cụ phát triển (chup_giao_dien)
-└── tai_nguyen/    phông chữ nhúng (OFL), biểu tượng SVG
+├── cong_cu/       công cụ phát triển (chụp ảnh, đóng gói, cấp key, tạo âm thanh)
+└── tai_nguyen/    phông chữ nhúng (OFL), biểu tượng SVG, âm thanh
 ```
 
 - Một máy, một file CSDL `du-lieu/che-do-ngay-tuan.db`. Sao lưu bằng API backup của SQLite (màn hình Cài đặt).
@@ -57,6 +57,7 @@ Mục tiêu: cán bộ không rành máy tính mở ra là làm được. Nền 
 | Điều hướng | Cột trái 220 px luôn hiện tên: Quân số, Quân nhân, Báo cáo, Cài đặt |
 | Bố cục | Tiêu đề và nút ở trên, nội dung một cột ở giữa; màn hình Quân số có khung nhận xét và nút Chốt ngày cố định dưới cùng |
 | Nhập liệu | Mở hộp thoại riêng cho từng việc (ghi người vắng, hồ sơ quân nhân) |
+| Thông báo | `thong_bao.py`: thẻ giữa cửa sổ, nền sau tối nhẹ, biểu tượng nảy nhẹ, có âm thanh. Nút vàng luôn là phương án an toàn khi cảnh báo |
 | Hiệu ứng | Nền vàng trượt nhẹ tới mục được chọn (dưới 0,2 giây), viền khung nhận xét chuyển vàng khi đang gõ, thông báo nổi tự ẩn |
 
 Giao diện phải dùng được trên màn hình 1366 × 768, kể cả khi Windows đặt phóng to 125% (cửa sổ còn khoảng 1060 × 560).

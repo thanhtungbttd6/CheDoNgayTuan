@@ -13,7 +13,8 @@ gửi cấp trên.
 | Quân số | Tổng, có mặt, vắng của từng đơn vị kèm lý do; ghi người vắng, đánh dấu đã về; nhận xét chung về chế độ trong ngày (Tốt / Có tồn tại), tự lưu; chốt ngày, xem lại các ngày đã chốt; xuất báo cáo ngày bằng một nút |
 | Quân nhân | Danh sách theo đơn vị, tìm kiếm, sắp xếp theo cột; bấm một dòng để xem hoặc sửa hồ sơ |
 | Báo cáo | 4 mẫu: quân số (kèm nhận xét chế độ), tổng hợp tuần / tháng, trích ngang quân nhân, cơ cấu quân nhân. Thể thức văn bản hành chính, Times New Roman 14; xem trước rồi xuất Word hoặc Excel |
-| Cài đặt | Đơn vị trực thuộc, người ký và nơi nhận báo cáo, sao lưu, đổi mật khẩu |
+| Cài đặt | Đơn vị trực thuộc, người ký và nơi nhận báo cáo, sao lưu, đổi mật khẩu, bật tắt âm thanh |
+| Thông báo | Lời chào kèm việc cần nhắc khi đăng nhập; cảnh báo khi chưa chốt mà thoát, chốt lại, ghi vắng trùng ngày, xoá; báo lỗi rõ ràng; có âm thanh |
 
 Ảnh các màn hình: [docs/anh](docs/anh).
 
@@ -26,9 +27,13 @@ CheDoNgayTuan/
 │   ├── du_lieu/            CSDL SQLite, kho truy vấn, dữ liệu mẫu
 │   ├── bao_cao/            mẫu báo cáo, xuất Excel / Word
 │   ├── giao_dien/          giao diện PySide6 (chủ đề, thành phần, màn hình)
-│   ├── cong_cu/            công cụ phát triển (chụp ảnh giao diện)
-│   └── tai_nguyen/         phông chữ, biểu tượng nhúng
+│   ├── cong_cu/            công cụ phát triển (chụp ảnh, đóng gói, cấp key, tạo âm thanh)
+│   └── tai_nguyen/         phông chữ, biểu tượng, âm thanh nhúng
 ├── tests/                  kiểm thử pytest
+├── cai-dat/                kịch bản bộ cài Inno Setup, bản dịch tiếng Việt
+├── dong-goi.bat            bấm đúp để tạo bộ cài gửi khách
+├── cap-license.bat         bấm đúp để tạo key cho máy khách
+├── chay.bat                bấm đúp để chạy thử từ mã nguồn
 ├── docs/                   tài liệu, ảnh giao diện
 ├── requirements.txt        thư viện cần cài
 └── du-lieu/                (tự tạo khi chạy, không đưa lên git) CSDL và báo cáo xuất ra
@@ -56,15 +61,26 @@ Dữ liệu mẫu (tên giả ghép ngẫu nhiên): C bộ (ct, pct, ctv, ctv/p,
 Lần đầu chạy không có dữ liệu mẫu, màn hình đăng nhập chuyển thành **thiết lập lần đầu** (tên đại đội,
 cấp trên, tài khoản chỉ huy). Muốn làm lại từ đầu: xoá thư mục `du-lieu`.
 
-Đóng gói thành file .exe để triển khai chính thức sẽ làm khi phần mềm hoàn thiện.
+## Tạo bộ cài gửi khách và cấp key
 
-**Bản demo gửi khách hàng** (giải nén là chạy, không cần cài Python, tự có dữ liệu mẫu): chạy workflow
-`dong-goi-demo` trong tab Actions của GitHub rồi tải file zip, hoặc trên máy Windows:
+Làm trên máy Windows của người cung cấp phần mềm (cần Python 3.12–3.14, bản 64-bit).
 
-```bash
-python -m pip install -r requirements-dong-goi.txt
-python -m chedongaytuan.cong_cu.dong_goi_demo      # → dong-goi/CheDoNgayTuan-Demo-<ngày>.zip
-```
+1. **Bấm đúp `dong-goi.bat`.** Lần đầu máy tự tải thư viện; nếu chưa có Inno Setup thì bấm Enter để cài luôn. Kết quả là
+   `dong-goi/CaiDat-QuanLyCheDoNgayTuan-<phiên bản>.exe`, gửi khách đúng một tệp này.
+2. Khách cài và mở phần mềm, màn hình kích hoạt hiện **mã máy (UUID)**. Khách gửi mã đó lại.
+3. **Bấm đúp `cap-license.bat`**, dán mã máy, bấm Tạo key rồi gửi key cho khách. Mỗi key chỉ dùng cho một máy, không cần
+   mạng, không hết hạn.
+
+> **Giữ kỹ khoá bí mật.** Lần đầu chạy, máy sinh khoá bí mật ở `%LOCALAPPDATA%\QuanLyCheDoNgayTuan-CapLicense`, cùng sổ
+> `da-cap.csv` ghi các key đã cấp. Hãy chép thư mục này ra USB. Mất khoá thì không cấp thêm được key cho các bản đã gửi;
+> đóng gói trên máy khác thì phải chép thư mục này sang trước, nếu không các key cũ sẽ không dùng được với bản mới.
+
+Bộ cài không cần quyền quản trị. Dữ liệu trên máy khách nằm ở `%LOCALAPPDATA%\QuanLyCheDoNgayTuan`, cài bản mới hay gỡ phần
+mềm không mất dữ liệu. Bộ cài chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm "More info" →
+"Run anyway".
+
+**Bản demo** (giải nén là chạy, có dữ liệu mẫu, **không hỏi key** nên chỉ để xem thử): workflow `dong-goi-demo` trên GitHub,
+hoặc `python -m chedongaytuan.cong_cu.dong_goi_demo` → `dong-goi/CheDoNgayTuan-Demo-<ngày>.zip`.
 
 ## Công nghệ
 

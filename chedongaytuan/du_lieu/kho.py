@@ -248,6 +248,13 @@ class Kho:
                 "INSERT INTO vang_mat(quan_nhan_id, ly_do, tu_ngay, den_ngay, ghi_chu) VALUES (?, ?, ?, ?, ?)",
                 (quan_nhan_id, ly_do, tu_ngay.isoformat(), den_ngay.isoformat() if den_ngay else None, ghi_chu)).lastrowid
 
+    def vang_trung(self, quan_nhan_id: int, tu_ngay: date, den_ngay: date | None) -> dict | None:
+        """Lần vắng đã ghi của quân nhân này có ngày trùng với khoảng định ghi (``None``: không trùng)."""
+        return _dict(self.db.execute(
+            "SELECT * FROM vang_mat WHERE quan_nhan_id = ? AND tu_ngay <= ? AND (den_ngay IS NULL OR den_ngay >= ?) "
+            "ORDER BY tu_ngay LIMIT 1",
+            (quan_nhan_id, (den_ngay or date.max).isoformat(), tu_ngay.isoformat())).fetchone())
+
     def ket_thuc_vang(self, vang_id: int, ngay_ve: date) -> None:
         with self.db:
             self.db.execute("UPDATE vang_mat SET den_ngay = ? WHERE id = ?", (ngay_ve.isoformat(), vang_id))
